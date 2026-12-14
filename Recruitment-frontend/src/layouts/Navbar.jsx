@@ -46,6 +46,11 @@ const ROLE_NAVIGATION = {
       path: "/hr-admin/applications",
       icon: Users,
     },
+    {
+      name: "Performance",
+      path: "/hr-admin/performance",
+      icon: BarChart3,
+    },
   ],
 
   DEPT_MANAGER: [

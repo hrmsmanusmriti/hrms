@@ -18,6 +18,7 @@ import Dashboard from "../features/dashboard/pages/Dashboard";
 import RequisitionDashboard from "../features/requisition/pages/RequisitionDashboard";
 import JobOpeningDashboard from "../features/job-opening/pages/JobOpeningDashboard";
 import JobApplicationDashboard from "../features/job-application/pages/JobApplicationDashboard";
+import PerformanceDashboard from "../features/performance/pages/PerformanceDashboard";
 
 // Role Dashboard Pages
 import DepartmentManagerDashboard from "../features/dashboard/pages/DepartmentManagerDashboard";
@@ -109,6 +110,11 @@ function Router() {
             <Route
               path="/hr-admin/applications"
               element={<JobApplicationDashboard />}
+            />
+
+            <Route
+              path="/hr-admin/performance"
+              element={<PerformanceDashboard />}
             />
 
           </Route>
