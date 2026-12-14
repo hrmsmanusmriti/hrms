@@ -1,0 +1,199 @@
+
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
+
+import MainLayout from "../layouts/MainLayout";
+
+// Authentication Pages
+import Login from "../features/auth/pages/Login";
+import GoogleAuthCallback from "../features/auth/pages/GoogleAuthCallback";
+import ProtectedRoute from "../features/auth/components/ProtectedRoute";
+
+// Existing Dashboard Pages
+import Dashboard from "../features/dashboard/pages/Dashboard";
+import RequisitionDashboard from "../features/requisition/pages/RequisitionDashboard";
+import JobOpeningDashboard from "../features/job-opening/pages/JobOpeningDashboard";
+import JobApplicationDashboard from "../features/job-application/pages/JobApplicationDashboard";
+
+// Role Dashboard Pages
+import DepartmentManagerDashboard from "../features/dashboard/pages/DepartmentManagerDashboard";
+import InterviewerDashboard from "../features/dashboard/pages/InterviewerDashboard";
+import EmployeeDashboard from "../features/dashboard/pages/EmployeeDashboard";
+
+function Router() {
+  return (
+    <BrowserRouter>
+      <Routes>
+
+        {/* ================= PUBLIC ROUTES ================= */}
+
+        <Route
+          path="/"
+          element={<Navigate to="/login" replace />}
+        />
+
+        <Route path="/login" element={<Login />} />
+
+        <Route
+          path="/forgot-password"
+          element={<Login />}
+        />
+
+        <Route
+          path="/reset-password"
+          element={<Login />}
+        />
+
+        {/* Candidate Google Authentication */}
+        <Route
+          path="/careers/auth-callback"
+          element={<GoogleAuthCallback />}
+        />
+
+
+        {/* ================= COMMON REQUISITION ROUTES ================= */}
+        {/* Both HR_ADMIN and DEPT_MANAGER can access */}
+
+        <Route
+          element={
+            <ProtectedRoute
+              allowedRoles={["HR_ADMIN", "DEPT_MANAGER"]}
+            />
+          }
+        >
+          <Route element={<MainLayout />}>
+
+            <Route
+              path="/requisitions"
+              element={<RequisitionDashboard />}
+            />
+
+            {/* Backward-compatible URLs */}
+            <Route
+              path="/hr-admin/requisitions"
+              element={<RequisitionDashboard />}
+            />
+
+            <Route
+              path="/department-manager/requisitions"
+              element={<RequisitionDashboard />}
+            />
+
+          </Route>
+        </Route>
+
+
+        {/* ================= HR ADMIN ROUTES ================= */}
+
+        <Route
+          element={
+            <ProtectedRoute allowedRoles={["HR_ADMIN"]} />
+          }
+        >
+          <Route element={<MainLayout />}>
+
+            <Route
+              path="/hr-admin/dashboard"
+              element={<Dashboard />}
+            />
+
+            <Route
+              path="/hr-admin/jobs"
+              element={<JobOpeningDashboard />}
+            />
+
+            <Route
+              path="/hr-admin/applications"
+              element={<JobApplicationDashboard />}
+            />
+
+          </Route>
+        </Route>
+
+
+        {/* ================= DEPARTMENT MANAGER ROUTES ================= */}
+
+        <Route
+          element={
+            <ProtectedRoute allowedRoles={["DEPT_MANAGER"]} />
+          }
+        >
+          <Route element={<MainLayout />}>
+
+            <Route
+              path="/department-manager/dashboard"
+              element={<DepartmentManagerDashboard />}
+            />
+
+          </Route>
+        </Route>
+
+
+        {/* ================= INTERVIEWER ROUTES ================= */}
+
+        <Route
+          element={
+            <ProtectedRoute allowedRoles={["INTERVIEWER"]} />
+          }
+        >
+          <Route element={<MainLayout />}>
+
+            <Route
+              path="/interviewer/dashboard"
+              element={<InterviewerDashboard />}
+            />
+
+          </Route>
+        </Route>
+
+
+        {/* ================= EMPLOYEE ROUTES ================= */}
+
+        <Route
+          element={
+            <ProtectedRoute allowedRoles={["EMPLOYEE"]} />
+          }
+        >
+          <Route element={<MainLayout />}>
+
+            <Route
+              path="/employee/dashboard"
+              element={<EmployeeDashboard />}
+            />
+
+          </Route>
+        </Route>
+
+
+        {/* ================= UNAUTHORIZED ================= */}
+
+        <Route
+          path="/unauthorized"
+          element={
+            <div style={{ padding: "40px", textAlign: "center" }}>
+              <h2>Access Denied</h2>
+              <p>
+                You do not have permission to access this page.
+              </p>
+            </div>
+          }
+        />
+
+
+        {/* ================= INVALID ROUTES ================= */}
+
+        <Route
+          path="*"
+          element={<Navigate to="/login" replace />}
+        />
+
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+export default Router;

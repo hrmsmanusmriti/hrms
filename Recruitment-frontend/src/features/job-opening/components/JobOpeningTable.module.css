@@ -1,0 +1,182 @@
+
+/* Recent Job Openings Table */
+
+.tablePanel {
+  width: 100%;
+  min-width: 0;
+  background: #ffffff;
+  border: 1px solid #e6edf7;
+  border-radius: 13px;
+  padding: 17px;
+  box-shadow: 0 2px 7px rgba(31, 55, 90, 0.035);
+  overflow: hidden;
+}
+
+/* Table Header */
+
+.panelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.panelHeader h3 {
+  margin: 0;
+  color: #18253a;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.viewAll {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: transparent;
+  color: #3285e9;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.viewAll:hover {
+  color: #1768c5;
+}
+
+/* Table Scroll */
+
+.tableScroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+/* Table */
+
+.tableScroll table {
+  width: 100%;
+  min-width: 700px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+/* Table Heading */
+
+.tableScroll thead {
+  background: #f0f4fa;
+}
+
+.tableScroll th {
+  padding: 11px 9px;
+  color: #344258;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  border-bottom: 1px solid #e6edf7;
+}
+
+/* Table Body */
+
+.tableScroll td {
+  padding: 11px 9px;
+  border-bottom: 1px solid #edf0f5;
+  color: #425168;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.tableScroll tbody tr {
+  transition: background 0.2s ease;
+}
+
+.tableScroll tbody tr:hover {
+  background: #f7faff;
+}
+
+.tableScroll tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Job Title */
+
+.jobTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #24344b;
+}
+
+.jobTitle svg {
+  color: #657b99;
+  flex-shrink: 0;
+}
+
+.jobTitle strong {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Status Badge */
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 55px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.active {
+  background: #ddf5e8;
+  color: #218653;
+}
+
+.draft {
+  background: #fff0d7;
+  color: #bd790e;
+}
+
+.closed {
+  background: #e9eaf2;
+  color: #616b80;
+}
+
+/* Action Button */
+
+.actionButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  border: none;
+  background: transparent;
+  color: #52647c;
+  cursor: pointer;
+  border-radius: 5px;
+}
+
+.actionButton:hover {
+  background: #edf3fb;
+  color: #2878d2;
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+  .tablePanel {
+    padding: 13px;
+  }
+
+  .tableScroll table {
+    min-width: 700px;
+  }
+
+  .panelHeader h3 {
+    font-size: 14px;
+  }
+}

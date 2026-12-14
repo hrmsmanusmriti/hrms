@@ -1,0 +1,261 @@
+
+/* Main Login Page */
+.loginContainer {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+  background: #f5f7fb;
+  box-sizing: border-box;
+}
+
+/* Login Card */
+.loginCard {
+  width: 100%;
+  max-width: 430px;
+  padding: 35px;
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+  box-sizing: border-box;
+}
+
+/* Logo */
+.logoSection {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.logoSection h2 {
+  margin: 0 0 7px;
+  color: #222222;
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.logoSection p {
+  margin: 0;
+  color: #777777;
+  font-size: 13px;
+}
+
+/* Page Heading */
+.heading {
+  margin-bottom: 25px;
+}
+
+.heading h1 {
+  margin: 0 0 8px;
+  color: #222222;
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.heading p {
+  margin: 0;
+  color: #777777;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* Form Fields */
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-bottom: 20px;
+}
+
+.formGroup label {
+  color: #333333;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Email Input */
+.inputWrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 13px;
+  border: 1px solid #d8dce5;
+  border-radius: 8px;
+  color: #777777;
+  box-sizing: border-box;
+}
+
+.inputWrapper:focus-within {
+  border-color: #2563eb;
+}
+
+.inputWrapper input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #222222;
+  font-size: 14px;
+}
+
+/* Password Input */
+.passwordWrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 13px;
+  border: 1px solid #d8dce5;
+  border-radius: 8px;
+  color: #777777;
+  box-sizing: border-box;
+}
+
+.passwordWrapper:focus-within {
+  border-color: #2563eb;
+}
+
+.passwordWrapper input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #222222;
+  font-size: 14px;
+}
+
+.passwordWrapper button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: none;
+  background: transparent;
+  color: #777777;
+  cursor: pointer;
+}
+
+/* Forgot Password */
+.forgotLink {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 20px;
+}
+
+.forgotLink button {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #2563eb;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.forgotLink button:hover {
+  text-decoration: underline;
+}
+
+/* Login and Reset Buttons */
+.submitButton {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  border: none;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.submitButton:hover {
+  background: #1d4ed8;
+}
+
+.submitButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Error and Information Messages */
+.errorMessage {
+  margin-bottom: 15px;
+  color: #dc2626;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.infoMessage {
+  margin-bottom: 15px;
+  color: #2563eb;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Google Login */
+.googleButton {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 20px;
+  padding: 12px;
+  border: 1px solid #cccccc;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #333333;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.googleButton:hover {
+  background: #f8fafc;
+}
+
+/* Footer */
+.footer {
+  margin-top: 25px;
+  text-align: center;
+  color: #999999;
+  font-size: 12px;
+}
+/* Back to Login Button */
+.backButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  margin-top: 18px;
+  padding: 10px;
+  background: transparent;
+  border: none;
+  color: #2563eb;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.backButton:hover {
+  text-decoration: underline;
+}
+
+/* Responsive Design */
+@media (max-width: 480px) {
+  .loginContainer {
+    padding: 15px;
+  }
+
+  .loginCard {
+    padding: 25px 20px;
+  }
+
+  .heading h1 {
+    font-size: 22px;
+  }
+}

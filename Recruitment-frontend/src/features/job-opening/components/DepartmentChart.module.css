@@ -1,0 +1,99 @@
+
+/* Department Chart */
+
+.panel {
+  background: #ffffff;
+  border: 1px solid #e6edf7;
+  border-radius: 13px;
+  padding: 17px;
+  min-width: 0;
+  box-shadow: 0 2px 7px rgba(31, 55, 90, 0.035);
+}
+
+.panel h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 18px;
+  color: #18253a;
+}
+
+/* Bar Chart Layout */
+
+.barChart {
+  height: 190px;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 5px 5px 0;
+  border-bottom: 1px solid #dfe6ef;
+}
+
+.barColumn {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  min-width: 0;
+}
+
+.barColumn strong {
+  font-size: 12px;
+  color: #29384e;
+  font-weight: 600;
+}
+
+/* Bar Background */
+
+.barTrack {
+  width: 75%;
+  height: 145px;
+  display: flex;
+  align-items: flex-end;
+}
+
+/* Individual Bars */
+
+.bar {
+  width: 100%;
+  min-height: 5px;
+  background: #4d99ec;
+  border-radius: 4px 4px 0 0;
+  transition: height 0.3s ease;
+}
+
+.bar:hover {
+  background: #2878d2;
+}
+
+/* Department Names */
+
+.barColumn span {
+  font-size: 11px;
+  color: #536176;
+  white-space: nowrap;
+  text-align: center;
+}
+
+/* Responsive */
+
+@media (max-width: 600px) {
+  .panel {
+    padding: 13px;
+  }
+
+  .barChart {
+    gap: 6px;
+  }
+
+  .barColumn span {
+    font-size: 9px;
+  }
+
+  .barTrack {
+    width: 85%;
+  }
+}

@@ -1,0 +1,140 @@
+
+/* Hiring Pipeline */
+
+.pipelinePanel {
+  width: 100%;
+  min-width: 0;
+  background: #ffffff;
+  border: 1px solid #e6edf7;
+  border-radius: 13px;
+  padding: 17px;
+  box-shadow: 0 2px 7px rgba(31, 55, 90, 0.035);
+}
+
+.pipelinePanel h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: #18253a;
+  margin: 0 0 20px;
+}
+
+/* Pipeline Layout */
+
+.pipelineContent {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 15px;
+  min-height: 190px;
+}
+
+/* Funnel */
+
+.funnel {
+  width: 52%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.funnelStage {
+  height: 37px;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    88% 100%,
+    12% 100%
+  );
+  transition: opacity 0.2s ease;
+}
+
+.funnelStage:hover {
+  opacity: 0.8;
+}
+
+/* Pipeline Legend */
+
+.pipelineLegend {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.pipelineLegend div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.pipelineLegend i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.pipelineLegend span {
+  color: #435168;
+}
+
+.pipelineLegend strong {
+  margin-left: auto;
+  color: #17243a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+  .pipelinePanel {
+    padding: 14px;
+  }
+
+  .pipelineContent {
+    gap: 10px;
+  }
+
+  .funnel {
+    width: 50%;
+  }
+
+  .pipelineLegend {
+    gap: 15px;
+  }
+
+  .pipelineLegend div {
+    font-size: 11px;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 400px) {
+  .pipelineContent {
+    gap: 6px;
+  }
+
+  .funnelStage {
+    height: 32px;
+    font-size: 11px;
+  }
+
+  .pipelineLegend div {
+    font-size: 10px;
+    gap: 5px;
+  }
+
+  .pipelineLegend i {
+    width: 9px;
+    height: 9px;
+  }
+}

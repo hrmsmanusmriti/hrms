@@ -1,0 +1,155 @@
+
+.dashboard {
+  width: 100%;
+  min-height: 100vh;
+  padding: 28px;
+  background: #f8fafc;
+  box-sizing: border-box;
+}
+
+/* Header */
+
+.pageHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+}
+
+.pageTitle {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #2563eb;
+}
+
+.pageTitle h1 {
+  margin: 0;
+  color: #172033;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.pageTitle p {
+  margin: 6px 0 0;
+  color: #64748b;
+  font-size: 14px;
+}
+
+/* Header controls */
+
+.headerControls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.jobSelect,
+.searchBox {
+  height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 12px;
+  border: 1px solid #dce3ec;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #64748b;
+}
+
+.jobSelect select {
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #334155;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.searchBox input {
+  width: 220px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #334155;
+  font-size: 13px;
+}
+
+.searchBox input::placeholder {
+  color: #94a3b8;
+}
+
+/* Add button */
+
+.addButton {
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 7px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.addButton:hover {
+  background: #1d4ed8;
+}
+
+/* Application layout */
+
+.applicationLayout {
+  display: grid;
+  grid-template-columns: 250px minmax(300px, 1fr) minmax(320px, 1.1fr);
+  gap: 20px;
+  width: 100%;
+}
+
+/* Responsive */
+
+@media (max-width: 1100px) {
+  .applicationLayout {
+    grid-template-columns: 220px 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .dashboard {
+    padding: 16px;
+  }
+
+  .pageHeader {
+    align-items: flex-start;
+  }
+
+  .headerControls {
+    width: 100%;
+  }
+
+  .jobSelect,
+  .searchBox {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .searchBox input {
+    width: 100%;
+  }
+
+  .addButton {
+    width: 100%;
+  }
+
+  .applicationLayout {
+    grid-template-columns: 1fr;
+  }
+}

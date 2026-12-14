@@ -1,0 +1,119 @@
+
+.filterPanel {
+  min-width: 0;
+  padding: 18px;
+  background: #fff;
+  border: 1px solid #e6ebf2;
+  border-radius: 12px;
+}
+
+.filterHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 17px;
+  border-bottom: 1px solid #e9edf3;
+}
+
+.filterHeader h3 {
+  margin: 0;
+  font-size: 16px;
+  color: #17243a;
+}
+
+.filterHeader button {
+  border: none;
+  background: transparent;
+  color: #18854a;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.filterGroup {
+  padding: 17px 0;
+  border-bottom: 1px solid #e9edf3;
+}
+
+.filterGroup h4 {
+  margin: 0 0 14px;
+  font-size: 13px;
+}
+
+.filterOption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.filterOption input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: #138b4b;
+  cursor: pointer;
+}
+
+.filterOption span {
+  flex: 1;
+  color: #344258;
+}
+
+.filterOption strong {
+  color: #53627a;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.accordion {
+  padding: 17px 0;
+  border-bottom: 1px solid #e9edf3;
+}
+
+.accordion summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.accordion select {
+  width: 100%;
+  height: 37px;
+  margin-top: 12px;
+  padding: 0 9px;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  background: white;
+  outline: none;
+  font-size: 12px;
+}
+
+.dateFilter {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 0;
+  border-bottom: 1px solid #e9edf3;
+}
+
+.dateFilter label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dateFilter input {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+@media (max-width: 700px) {
+  .filterPanel {
+    padding: 14px;
+  }
+}

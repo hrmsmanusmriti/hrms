@@ -1,0 +1,185 @@
+
+.candidatePanel {
+  min-width: 0;
+  padding: 17px;
+  background: #fff;
+  border: 1px solid #e6ebf2;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.candidateHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.candidateHeader h3 {
+  margin: 0;
+  font-size: 16px;
+  color: #17243a;
+}
+
+.candidateHeader select {
+  padding: 7px;
+  border: 1px solid #e5eaf1;
+  border-radius: 7px;
+  background: white;
+  font-size: 12px;
+}
+
+.searchBox {
+  display: none;
+  margin-bottom: 12px;
+}
+
+.searchBox input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  outline: none;
+}
+
+.candidateList {
+  display: flex;
+  flex-direction: column;
+}
+
+.candidateItem {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 14px 9px;
+  border: none;
+  border-bottom: 1px solid #e9edf3;
+  background: white;
+  text-align: left;
+  cursor: pointer;
+}
+
+.candidateItem:hover {
+  background: #f7fbf8;
+}
+
+.selectedCandidate {
+  background: #f1faf5;
+  border: 1px solid #79c69b;
+  border-radius: 9px;
+}
+
+.avatar {
+  width: 45px;
+  height: 45px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  color: white;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.green { background: #27965a; }
+.purple { background: #a579ed; }
+.orange { background: #f1ae48; }
+.blue { background: #4193ed; }
+.pink { background: #ed6d9c; }
+.lavender { background: #aaa5e7; }
+
+.candidateInfo {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.candidateInfo strong {
+  color: #17243a;
+  font-size: 14px;
+}
+
+.candidateInfo span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #63728a;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.statusBadge {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.new {
+  background: #e1f1ff;
+  color: #1976d2;
+}
+
+.shortlisted {
+  background: #e1f7e9;
+  color: #208447;
+}
+
+.ininterview {
+  background: #f1e5ff;
+  color: #853bc3;
+}
+
+.offered {
+  background: #fff0d6;
+  color: #bd790e;
+}
+
+.hired {
+  background: #dcf5e5;
+  color: #218653;
+}
+
+.rejected {
+  background: #ffe4e5;
+  color: #d43d45;
+}
+
+.moreIcon {
+  flex-shrink: 0;
+  color: #65758b;
+}
+
+.emptyState {
+  padding: 40px 10px;
+  text-align: center;
+  color: #718096;
+}
+
+@media (max-width: 700px) {
+  .searchBox {
+    display: block;
+  }
+
+  .candidateItem {
+    gap: 8px;
+    padding: 12px 5px;
+  }
+
+  .candidateInfo strong {
+    font-size: 12px;
+  }
+
+  .candidateInfo span {
+    font-size: 10px;
+  }
+}

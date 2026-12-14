@@ -1,0 +1,286 @@
+
+.navbar {
+  height: 76px;
+  width: 100%;
+  padding: 0 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 25px;
+  background: #ffffff;
+  border-bottom: 1px solid #edf0f5;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+}
+
+/* Logo */
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex-shrink: 0;
+}
+
+.logoIcon {
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: #5146bd;
+  color: white;
+}
+
+.logo h2 {
+  margin: 0;
+  font-size: 18px;
+  color: #292e42;
+}
+
+.logo span {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+  color: #9098a9;
+}
+
+/* Navigation */
+
+.navLinks {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.navLink {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 12px;
+  border-radius: 7px;
+  color: #737d90;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: 0.2s ease;
+}
+
+.navLink:hover {
+  background: #f5f4ff;
+  color: #5146bd;
+}
+
+.active {
+  background: #eeedff;
+  color: #5146bd;
+  font-weight: 650;
+}
+
+/* Right Actions */
+
+.navActions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.notification {
+  position: relative;
+  border: none;
+  background: transparent;
+  color: #737d90;
+  cursor: pointer;
+}
+
+.notificationDot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e65e68;
+}
+
+.profileContainer {
+  position: relative;
+}
+
+.profileButton {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: #687287;
+}
+
+.avatar {
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #eeedff;
+  color: #5146bd;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.profileInfo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.profileInfo strong {
+  color: #30394c;
+  font-size: 12px;
+}
+
+.profileInfo span {
+  color: #929bad;
+  font-size: 10px;
+}
+
+/* Profile Dropdown */
+
+.profileDropdown {
+  position: absolute;
+  top: 52px;
+  right: 0;
+  width: 220px;
+  padding: 10px;
+  background: white;
+  border: 1px solid #edf0f5;
+  border-radius: 9px;
+  box-shadow: 0 8px 25px rgba(30, 35, 60, 0.1);
+}
+
+.dropdownUser {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px;
+  border-bottom: 1px solid #edf0f5;
+}
+
+.dropdownUser strong {
+  color: #30394c;
+  font-size: 13px;
+}
+
+.dropdownUser span {
+  color: #929bad;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.logoutButton {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 10px;
+  margin-top: 5px;
+  border: none;
+  background: white;
+  color: #d6535c;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.logoutButton:hover {
+  background: #fff1f1;
+  border-radius: 6px;
+}
+
+/* Mobile Menu */
+
+.mobileMenu {
+  display: none;
+  border: none;
+  background: transparent;
+  color: #30394c;
+  cursor: pointer;
+}
+
+@media (max-width: 1100px) {
+  .navbar {
+    padding: 0 18px;
+    gap: 12px;
+  }
+
+  .navLink {
+    padding: 10px 8px;
+    font-size: 11px;
+  }
+
+  .navLink svg {
+    display: none;
+  }
+}
+
+@media (max-width: 850px) {
+  .navbar {
+    height: 68px;
+  }
+
+  .mobileMenu {
+    display: block;
+    margin-left: auto;
+  }
+
+  .navLinks {
+    display: none;
+    position: absolute;
+    top: 68px;
+    left: 0;
+    width: 100%;
+    padding: 12px 18px;
+    flex-direction: column;
+    align-items: stretch;
+    background: white;
+    border-bottom: 1px solid #edf0f5;
+    box-shadow: 0 8px 15px rgba(0, 0, 0, 0.05);
+  }
+
+  .showMenu {
+    display: flex;
+  }
+
+  .navLink svg {
+    display: block;
+  }
+
+  .navActions {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .navbar {
+    padding: 0 12px;
+  }
+
+  .profileInfo,
+  .profileButton > svg {
+    display: none;
+  }
+
+  .logo h2 {
+    font-size: 15px;
+  }
+
+  .logo span {
+    font-size: 9px;
+  }
+}
