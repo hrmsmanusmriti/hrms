@@ -1,14 +1,5 @@
-import { Outlet, NavLink } from "react-router-dom";
-import {
-  BarChart3,
-  ClipboardList,
-  FileBarChart,
-  LayoutDashboard,
-  MessageSquareText,
-  Target,
-  UserCheck,
-  Users,
-} from "lucide-react";
+﻿import { Outlet, NavLink } from "react-router-dom";
+import { BarChart3, ClipboardList, LayoutDashboard, UserCheck } from "lucide-react";
 
 import styles from "./PerformanceLayout.module.css";
 
@@ -27,26 +18,6 @@ const NAV_ITEMS = [
     label: "KRA Assignments",
     path: "/hr/performance/assignments",
     icon: UserCheck,
-  },
-  {
-    label: "Performance Evaluations",
-    path: "/hr/performance/evaluations",
-    icon: Target,
-  },
-  {
-    label: "Performance Reviews",
-    path: "/hr/performance/reviews",
-    icon: MessageSquareText,
-  },
-  {
-    label: "Employee Performance",
-    path: "/hr/performance/employees",
-    icon: Users,
-  },
-  {
-    label: "Performance Reports",
-    path: "/hr/performance/reports",
-    icon: FileBarChart,
   },
 ];
 
@@ -89,8 +60,7 @@ function PerformanceLayout() {
         <div className={styles.tip}>
           <strong>Getting started</strong>
           <p>
-            Set up KRA templates first. They will be used for assignments,
-            evaluations and reviews.
+            Set up KRA templates first. They will be used for assignments and performance tracking.
           </p>
         </div>
       </aside>
@@ -103,3 +73,4 @@ function PerformanceLayout() {
 }
 
 export default PerformanceLayout;
+
