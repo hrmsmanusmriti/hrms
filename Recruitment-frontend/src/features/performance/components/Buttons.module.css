@@ -1,0 +1,81 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.button:focus-visible {
+  outline: 2px solid #3285e9;
+  outline-offset: 2px;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.primary {
+  background: #3285e9;
+  border-color: #3285e9;
+  color: #ffffff;
+}
+
+.primary:hover:not(:disabled) {
+  background: #226ecb;
+  border-color: #226ecb;
+}
+
+.secondary {
+  background: #ffffff;
+  border-color: #d9e2ee;
+  color: #42526b;
+}
+
+.secondary:hover:not(:disabled) {
+  background: #f5f8fc;
+  border-color: #c8d5e5;
+}
+
+.ghost {
+  background: transparent;
+  border-color: transparent;
+  color: #3285e9;
+}
+
+.ghost:hover:not(:disabled) {
+  background: #eef4ff;
+}
+
+.danger {
+  background: #fff5f5;
+  border-color: #f3cdcd;
+  color: #c0392b;
+}
+
+.danger:hover:not(:disabled) {
+  background: #ffecec;
+  border-color: #eab8b8;
+}
+
+.iconOnly {
+  padding: 8px;
+}
+
+.fullWidth {
+  width: 100%;
+}

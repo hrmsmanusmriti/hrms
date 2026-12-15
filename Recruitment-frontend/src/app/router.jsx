@@ -18,6 +18,17 @@ import Dashboard from "../features/dashboard/pages/Dashboard";
 import RequisitionDashboard from "../features/requisition/pages/RequisitionDashboard";
 import JobOpeningDashboard from "../features/job-opening/pages/JobOpeningDashboard";
 import JobApplicationDashboard from "../features/job-application/pages/JobApplicationDashboard";
+import PerformanceDashboard from "../features/performance/pages/PerformanceDashboard";
+
+// HR Performance Module
+import PerformanceLayout from "../features/performance/layouts/PerformanceLayout";
+import PerformanceDashboardPage from "../features/performance/pages/PerformanceDashboardPage";
+import KraTemplates from "../features/performance/pages/KraTemplates";
+import KraAssignments from "../features/performance/pages/KraAssignments";
+import PerformanceEvaluations from "../features/performance/pages/PerformanceEvaluations";
+import PerformanceReviews from "../features/performance/pages/PerformanceReviews";
+import EmployeePerformance from "../features/performance/pages/EmployeePerformance";
+import PerformanceReports from "../features/performance/pages/PerformanceReports";
 
 // Role Dashboard Pages
 import DepartmentManagerDashboard from "../features/dashboard/pages/DepartmentManagerDashboard";
@@ -110,6 +121,56 @@ function Router() {
               path="/hr-admin/applications"
               element={<JobApplicationDashboard />}
             />
+
+            <Route
+              path="/hr-admin/performance"
+              element={<PerformanceDashboard />}
+            />
+
+            {/* HR Performance module */}
+            <Route path="/hr/performance" element={<PerformanceLayout />}>
+              <Route
+                index
+                element={
+                  <Navigate to="/hr/performance/dashboard" replace />
+                }
+              />
+
+              <Route
+                path="dashboard"
+                element={<PerformanceDashboardPage />}
+              />
+
+              <Route
+                path="templates"
+                element={<KraTemplates />}
+              />
+
+              <Route
+                path="assignments"
+                element={<KraAssignments />}
+              />
+
+              <Route
+                path="evaluations"
+                element={<PerformanceEvaluations />}
+              />
+
+              <Route
+                path="reviews"
+                element={<PerformanceReviews />}
+              />
+
+              <Route
+                path="employees"
+                element={<EmployeePerformance />}
+              />
+
+              <Route
+                path="reports"
+                element={<PerformanceReports />}
+              />
+            </Route>
 
           </Route>
         </Route>

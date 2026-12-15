@@ -1,0 +1,242 @@
+.metaRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.predefinedBadge {
+  background: #eeedff;
+  color: #5146bd;
+}
+
+.customBadge {
+  background: #e6f7ef;
+  color: #1e7f4f;
+}
+
+.updated {
+  color: #8a97aa;
+  font-size: 11.5px;
+}
+
+.description {
+  margin: 0 0 16px;
+  color: #5d6b80;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* Summary cards */
+
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.summaryCard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid #e8eef7;
+  border-radius: 11px;
+  background: #fbfcfe;
+  min-width: 0;
+}
+
+.summaryIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: #eef4ff;
+  color: #3285e9;
+}
+
+.summaryIconGreen {
+  background: #e6f7ef;
+  color: #1e7f4f;
+}
+
+.summaryCard > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.summaryLabel {
+  color: #8a97aa;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.summaryCard strong {
+  color: #24344b;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.dateValue {
+  font-size: 13px !important;
+}
+
+.green {
+  color: #1e7f4f !important;
+}
+
+.amber {
+  color: #bd790e !important;
+}
+
+/* KRA table */
+
+.tableWrapper {
+  border: 1px solid #e6edf7;
+  border-radius: 11px;
+  overflow: hidden;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  table-layout: fixed;
+}
+
+.table thead {
+  background: #f3f7fc;
+}
+
+.table th {
+  padding: 10px 13px;
+  color: #344258;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid #e6edf7;
+}
+
+.table td {
+  padding: 11px 13px;
+  color: #42526b;
+  font-size: 12.5px;
+  border-bottom: 1px solid #edf2f8;
+  vertical-align: top;
+}
+
+.table tbody tr:hover {
+  background: #f8fbff;
+}
+
+.indexColumn {
+  width: 44px;
+  color: #8a97aa !important;
+  text-align: center;
+}
+
+.weightColumn {
+  width: 108px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.kraTitle {
+  display: block;
+  color: #24344b;
+  font-size: 12.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.kraDescription {
+  margin: 4px 0 0;
+  color: #7c889c;
+  font-size: 11.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.weightPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  padding: 3px 8px;
+  border-radius: 20px;
+  background: #eef4ff;
+  color: #2464b8;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.table tfoot td {
+  padding: 11px 13px;
+  background: #f7f9fd;
+  color: #344258;
+  font-size: 12.5px;
+  font-weight: 700;
+  border-bottom: none;
+}
+
+.emptyCell {
+  padding: 22px 13px !important;
+  color: #8a97aa !important;
+  text-align: center;
+}
+
+/* Balance note */
+
+.balanceNote {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #eefaf3;
+  color: #1e7f4f;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.balanceWarning {
+  background: #fff7e8;
+  color: #a1680c;
+}
+
+@media (max-width: 640px) {
+  .summaryGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .table {
+    table-layout: auto;
+  }
+
+  .indexColumn {
+    width: 34px;
+  }
+
+  .weightColumn {
+    width: 80px;
+  }
+}
