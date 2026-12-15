@@ -72,6 +72,8 @@ function TemplateFormModal({ template, templates, onClose, onSave }) {
   const isEdit = Boolean(template);
   const [values, setValues] = useState(() => toFormValues(template));
   const [submitted, setSubmitted] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   const total = getTotalWeightage(values.kras);
   const isBalanced = total === TARGET_WEIGHTAGE && values.kras.length > 0;
@@ -112,23 +114,31 @@ function TemplateFormModal({ template, templates, onClose, onSave }) {
     }));
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     setSubmitted(true);
+    setSaveError("");
 
     if (formHasErrors) return;
 
-    onSave({
-      name: values.name.trim(),
-      department: values.department.trim(),
-      description: values.description.trim(),
-      kras: values.kras.map((kra) => ({
-        id: kra.id,
-        title: kra.title.trim(),
-        description: kra.description.trim(),
-        weightage: roundWeightage(kra.weightage),
-      })),
-    });
+    setSaving(true);
+    try {
+      await onSave({
+        name: values.name.trim(),
+        department: values.department.trim(),
+        description: values.description.trim(),
+        kras: values.kras.map((kra) => ({
+          itemCode: kra.itemCode,
+          title: kra.title.trim(),
+          description: kra.description.trim(),
+          weightage: roundWeightage(kra.weightage),
+        })),
+      });
+    } catch (err) {
+      setSaveError(err?.message || "Unable to save template.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const totalHint = isBalanced
@@ -150,6 +160,7 @@ function TemplateFormModal({ template, templates, onClose, onSave }) {
             type="button"
             className={`${buttonStyles.button} ${buttonStyles.secondary}`}
             onClick={onClose}
+            disabled={saving}
           >
             Cancel
           </button>
@@ -158,9 +169,10 @@ function TemplateFormModal({ template, templates, onClose, onSave }) {
             type="submit"
             form="kra-template-form"
             className={`${buttonStyles.button} ${buttonStyles.primary}`}
+            disabled={saving}
           >
             <Save size={15} />
-            {isEdit ? "Save Changes" : "Create Template"}
+            {saving ? "Saving..." : isEdit ? "Save Changes" : "Create Template"}
           </button>
         </>
       }
@@ -173,6 +185,16 @@ function TemplateFormModal({ template, templates, onClose, onSave }) {
               This is a predefined template. You can edit its KRAs and
               weightages, but it cannot be deleted.
             </span>
+          </div>
+        ) : null}
+
+        {saveError ? (
+          <div className={styles.errorSummary} role="alert">
+            <CircleAlert size={17} />
+            <div>
+              <strong>Unable to save template</strong>
+              <p>{saveError}</p>
+            </div>
           </div>
         ) : null}
 

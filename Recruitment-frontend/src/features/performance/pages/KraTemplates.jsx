@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  CircleAlert,
   CircleCheckBig,
   ClipboardList,
   Layers,
@@ -11,13 +12,17 @@ import {
 } from "lucide-react";
 
 import {
-  createId,
   getDepartments,
   getTotalWeightage,
-  loadTemplates,
-  saveTemplates,
   TARGET_WEIGHTAGE,
 } from "../data/kraTemplates";
+import {
+  createKraTemplate,
+  deleteKraTemplate,
+  fetchKraTemplates,
+  getApiErrorMessage,
+  updateKraTemplate,
+} from "../services/performanceApi";
 import buttonStyles from "../components/Buttons.module.css";
 import ConfirmDialog from "../components/ConfirmDialog";
 import PerformanceHeader from "../components/PerformanceHeader";
@@ -27,7 +32,9 @@ import TemplateFormModal from "../components/TemplateFormModal";
 import styles from "./KraTemplates.module.css";
 
 function KraTemplates() {
-  const [templates, setTemplates] = useState(() => loadTemplates());
+  const [templates, setTemplates] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [department, setDepartment] = useState("all");
   const [detailId, setDetailId] = useState(null);
@@ -35,10 +42,31 @@ function KraTemplates() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [notice, setNotice] = useState("");
 
-  // Persist every template change locally so it survives a page refresh.
   useEffect(() => {
-    saveTemplates(templates);
-  }, [templates]);
+    let cancelled = false;
+
+    fetchKraTemplates()
+      .then((data) => {
+        if (!cancelled) {
+          setTemplates(data);
+          setError("");
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(getApiErrorMessage(err, "Unable to load KRA templates."));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -102,54 +130,58 @@ function KraTemplates() {
 
   const openCreateForm = () => {
     setNotice("");
+    setError("");
     setFormState({ mode: "create" });
   };
 
   const openEditForm = (template) => {
     setNotice("");
+    setError("");
     setDetailId(null);
     setFormState({ mode: "edit", template });
   };
 
-  const handleSaveTemplate = (values) => {
-    if (formState?.mode === "edit" && formState.template) {
-      const updatedAt = new Date().toISOString().slice(0, 10);
+  const handleSaveTemplate = async (values) => {
+    try {
+      if (formState?.mode === "edit" && formState.template) {
+        const updated = await updateKraTemplate(formState.template.id, values);
+        setTemplates((previous) =>
+          previous.map((template) =>
+            template.id === formState.template.id ? updated : template,
+          ),
+        );
+        setNotice(`Template "${updated.name}" updated successfully.`);
+      } else {
+        const created = await createKraTemplate(values);
+        setTemplates((previous) => [created, ...previous]);
+        setNotice(`Template "${created.name}" created successfully.`);
+      }
 
-      setTemplates((previous) =>
-        previous.map((template) =>
-          template.id === formState.template.id
-            ? { ...template, ...values, updatedAt }
-            : template,
-        ),
-      );
-      setNotice(`Template "${values.name}" updated successfully.`);
-    } else {
-      const now = new Date().toISOString().slice(0, 10);
-      const newTemplate = {
-        id: createId("tpl"),
-        ...values,
-        predefined: false,
-        createdAt: now,
-        updatedAt: now,
-      };
-
-      setTemplates((previous) => [newTemplate, ...previous]);
-      setNotice(`Template "${values.name}" created successfully.`);
+      setFormState(null);
+      setError("");
+    } catch (err) {
+      throw new Error(getApiErrorMessage(err, "Unable to save template."), {
+        cause: err,
+      });
     }
-
-    setFormState(null);
   };
 
-  const handleDeleteTemplate = () => {
+  const handleDeleteTemplate = async () => {
     if (!deleteTarget || deleteTarget.predefined) return;
 
-    setTemplates((previous) =>
-      previous.filter((template) => template.id !== deleteTarget.id),
-    );
-    setNotice(`Template "${deleteTarget.name}" deleted.`);
-
-    if (detailId === deleteTarget.id) setDetailId(null);
-    setDeleteTarget(null);
+    try {
+      await deleteKraTemplate(deleteTarget.id);
+      setTemplates((previous) =>
+        previous.filter((template) => template.id !== deleteTarget.id),
+      );
+      setNotice(`Template "${deleteTarget.name}" deleted.`);
+      setError("");
+      if (detailId === deleteTarget.id) setDetailId(null);
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Unable to delete template."));
+    } finally {
+      setDeleteTarget(null);
+    }
   };
 
   return (
@@ -169,6 +201,21 @@ function KraTemplates() {
           </button>
         }
       />
+
+      {error ? (
+        <div className={styles.errorNotice} role="alert">
+          <CircleAlert size={17} />
+          <span>{error}</span>
+          <button
+            type="button"
+            className={styles.noticeClose}
+            onClick={() => setError("")}
+            aria-label="Dismiss error"
+          >
+            <X size={15} />
+          </button>
+        </div>
+      ) : null}
 
       {notice ? (
         <div className={styles.notice} role="status">
@@ -192,7 +239,7 @@ function KraTemplates() {
           </span>
           <div>
             <span className={styles.statLabel}>Total templates</span>
-            <strong>{stats.total}</strong>
+            <strong>{loading ? "—" : stats.total}</strong>
           </div>
         </article>
 
@@ -202,7 +249,7 @@ function KraTemplates() {
           </span>
           <div>
             <span className={styles.statLabel}>Predefined</span>
-            <strong>{stats.predefined}</strong>
+            <strong>{loading ? "—" : stats.predefined}</strong>
           </div>
         </article>
 
@@ -212,7 +259,7 @@ function KraTemplates() {
           </span>
           <div>
             <span className={styles.statLabel}>Custom templates</span>
-            <strong>{stats.custom}</strong>
+            <strong>{loading ? "—" : stats.custom}</strong>
           </div>
         </article>
 
@@ -222,7 +269,7 @@ function KraTemplates() {
           </span>
           <div>
             <span className={styles.statLabel}>KRA tasks</span>
-            <strong>{stats.totalKras}</strong>
+            <strong>{loading ? "—" : stats.totalKras}</strong>
           </div>
         </article>
       </section>
@@ -258,7 +305,12 @@ function KraTemplates() {
         </span>
       </section>
 
-      {filteredTemplates.length > 0 ? (
+      {loading ? (
+        <section className={styles.emptyState}>
+          <h2>Loading templates...</h2>
+          <p>Fetching KRA templates from the server.</p>
+        </section>
+      ) : filteredTemplates.length > 0 ? (
         <section className={styles.cardGrid}>
           {filteredTemplates.map((template) => (
             <TemplateCard
@@ -306,7 +358,7 @@ function KraTemplates() {
 
       <p className={styles.footnote}>
         {stats.balanced} of {stats.total} templates are balanced at exactly 100%
-        weightage. Changes are saved locally in this browser.
+        weightage. Changes are saved to the PostgreSQL database.
       </p>
 
       {detailTemplate ? (

@@ -10,6 +10,7 @@ import { InternalAuthGuard, RolesGuard } from './auth/auth.guards';
 import { RequisitionsModule } from './requisitioins/requisitions.module'
 import { JobsModule } from './jobs/jobs.module';
 import { ApplicationsModule } from './applications/applications.module';
+import { PerformanceModule } from './performance/performance.module';
 import { MulterExceptionFilter } from './common/multer-exception.filter';
 
 
@@ -39,7 +40,8 @@ import { MulterExceptionFilter } from './common/multer-exception.filter';
     AuthModule,
     RequisitionsModule,
     JobsModule,
-    ApplicationsModule
+    ApplicationsModule,
+    PerformanceModule,
   ],
 
   providers: [
