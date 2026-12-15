@@ -48,7 +48,7 @@ const ROLE_NAVIGATION = {
     },
     {
       name: "Performance",
-      path: "/hr-admin/performance",
+      path: "/hr/performance",
       icon: BarChart3,
     },
   ],
@@ -114,7 +114,7 @@ function Navbar() {
   const [profileOpen, setProfileOpen] = useState(false);
 
   // Read logged-in user
-  let user = {};
+  let user;
 
   try {
     user = JSON.parse(localStorage.getItem("user") || "{}");
