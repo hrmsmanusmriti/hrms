@@ -1,4 +1,4 @@
-import { Building2, Eye, Layers, Pencil, Trash2 } from "lucide-react";
+import { Briefcase, Eye, Layers, Pencil, Trash2 } from "lucide-react";
 
 import {
   formatWeightage,
@@ -34,9 +34,9 @@ function TemplateCard({ template, onView, onEdit, onDelete }) {
 
       <h3 className={styles.name}>{template.name}</h3>
 
-      <p className={styles.department}>
-        <Building2 size={14} />
-        {template.department}
+      <p className={styles.role}>
+        <Briefcase size={14} />
+        {template.roleLabel || template.roleCode}
       </p>
 
       {template.description ? (

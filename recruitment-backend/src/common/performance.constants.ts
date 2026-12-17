@@ -1,5 +1,43 @@
 export const TARGET_WEIGHTAGE = 100;
 
+// Canonical role codes come from the employees.role_code model. They are kept
+// here only as a validation/fallback set; the role directory exposed to the UI
+// is derived from the employees table so role options are never hardcoded in
+// the frontend.
+export const SYSTEM_ROLE_CODES = [
+  'ADMIN',
+  'HR_ADMIN',
+  'DEPT_MANAGER',
+  'INTERVIEWER',
+  'EMPLOYEE',
+] as const;
+export type SystemRoleCode = (typeof SYSTEM_ROLE_CODES)[number];
+
+const ROLE_LABELS: Record<string, string> = {
+  ADMIN: 'Admin',
+  HR_ADMIN: 'HR Admin',
+  DEPT_MANAGER: 'Department Manager',
+  INTERVIEWER: 'Interviewer',
+  EMPLOYEE: 'Employee',
+};
+
+export function formatRoleLabel(roleCode: string | null | undefined): string {
+  const normalized = String(roleCode ?? '')
+    .trim()
+    .toUpperCase();
+  if (!normalized) {
+    return '';
+  }
+  if (ROLE_LABELS[normalized]) {
+    return ROLE_LABELS[normalized];
+  }
+  return normalized
+    .split('_')
+    .filter(Boolean)
+    .map((part) => part.charAt(0) + part.slice(1).toLowerCase())
+    .join(' ');
+}
+
 export const ALLOWED_ASSIGNMENT_STATUSES = [
   'ASSIGNED',
   'IN_PROGRESS',
@@ -39,7 +77,7 @@ export interface PredefinedKraSeedItem {
 export interface PredefinedTemplateSeed {
   templateCode: string;
   name: string;
-  department: string;
+  roleCode: SystemRoleCode;
   description: string;
   kras: PredefinedKraSeedItem[];
 }
@@ -48,7 +86,7 @@ export const PREDEFINED_KRA_TEMPLATES: PredefinedTemplateSeed[] = [
   {
     templateCode: 'tpl_software_developer',
     name: 'Software Developer Template',
-    department: 'Engineering',
+    roleCode: 'EMPLOYEE',
     description:
       'Standard performance expectations for software engineers across product delivery and engineering quality.',
     kras: [
@@ -92,7 +130,7 @@ export const PREDEFINED_KRA_TEMPLATES: PredefinedTemplateSeed[] = [
   {
     templateCode: 'tpl_manager',
     name: 'Manager Template',
-    department: 'Management',
+    roleCode: 'DEPT_MANAGER',
     description:
       'Performance expectations for people managers covering team output, delivery and leadership.',
     kras: [
@@ -136,7 +174,7 @@ export const PREDEFINED_KRA_TEMPLATES: PredefinedTemplateSeed[] = [
   {
     templateCode: 'tpl_hr_executive',
     name: 'HR Executive Template',
-    department: 'Human Resources',
+    roleCode: 'HR_ADMIN',
     description:
       'Core HR operations, recruitment and employee experience expectations for HR executives.',
     kras: [
@@ -180,9 +218,9 @@ export const PREDEFINED_KRA_TEMPLATES: PredefinedTemplateSeed[] = [
   {
     templateCode: 'tpl_general_employee',
     name: 'General Employee Template',
-    department: 'General',
+    roleCode: 'EMPLOYEE',
     description:
-      'A simple, department-agnostic template for evaluating everyday employee performance.',
+      'A simple, role-agnostic template for evaluating everyday employee performance.',
     kras: [
       {
         itemCode: 'kra_general_attendance',

@@ -369,6 +369,25 @@
   font-weight: 600;
 }
 
+.readOnlyInput {
+  background: #f4f7fb !important;
+  color: #42526b !important;
+  cursor: default;
+}
+
+.pickerError {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fdf1f1;
+  color: #b23b3b;
+  font-size: 12px;
+  font-weight: 500;
+}
+
 /* Detail & task modal */
 
 .detailSummary {

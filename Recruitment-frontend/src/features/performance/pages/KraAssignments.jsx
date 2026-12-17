@@ -20,6 +20,7 @@ import {
   deleteKraAssignment,
   fetchAssignableEmployees,
   fetchKraAssignments,
+  fetchKraRoles,
   fetchKraTemplates,
   getApiErrorMessage,
   updateKraAssignmentStatus,
@@ -50,7 +51,7 @@ function plusDaysIso(days) {
   return date.toISOString().slice(0, 10);
 }
 
-function AssignKraModal({ templates, employees, onClose, onCreated }) {
+function AssignKraModal({ templates, onClose, onCreated }) {
   const balancedTemplates = useMemo(
     () => templates.filter((tpl) => tpl.isBalanced),
     [templates],
@@ -59,6 +60,20 @@ function AssignKraModal({ templates, employees, onClose, onCreated }) {
   const [templateId, setTemplateId] = useState(
     balancedTemplates[0]?.id ? String(balancedTemplates[0].id) : "",
   );
+  const selectedTemplate = useMemo(
+    () =>
+      balancedTemplates.find((tpl) => String(tpl.id) === templateId) || null,
+    [balancedTemplates, templateId],
+  );
+  const roleCode = selectedTemplate?.roleCode || "";
+  const roleLabel = selectedTemplate?.roleLabel || roleCode;
+
+  const [employees, setEmployees] = useState([]);
+  const [employeesLoading, setEmployeesLoading] = useState(true);
+  const [employeesError, setEmployeesError] = useState("");
+  const [employeeReloadKey, setEmployeeReloadKey] = useState(0);
+  const [reviewers, setReviewers] = useState([]);
+  const [reviewersLoading, setReviewersLoading] = useState(true);
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState([]);
   const [employeeSearch, setEmployeeSearch] = useState("");
   const [reviewerEmployeeId, setReviewerEmployeeId] = useState("");
@@ -70,12 +85,105 @@ function AssignKraModal({ templates, employees, onClose, onCreated }) {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
 
+  // Reviewer override is independent of the template role: a manager or HR
+  // admin can review any employee's assignment, so this list is not
+  // role-filtered.
+  useEffect(() => {
+    let cancelled = false;
+
+    fetchAssignableEmployees()
+      .then((data) => {
+        if (!cancelled) {
+          setReviewers(Array.isArray(data) ? data : []);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setReviewers([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setReviewersLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!roleCode) {
+      return undefined;
+    }
+
+    let cancelled = false;
+
+    fetchAssignableEmployees({ roleCode })
+      .then((data) => {
+        if (!cancelled) {
+          setEmployees(
+            (Array.isArray(data) ? data : []).filter(
+              (emp) => emp.roleCode === roleCode,
+            ),
+          );
+          setEmployeesError("");
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setEmployees([]);
+          setEmployeesError(
+            getApiErrorMessage(
+              err,
+              "Unable to load employees for the selected role.",
+            ),
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setEmployeesLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [roleCode, templateId, employeeReloadKey]);
+
+  const handleTemplateChange = (nextTemplateId) => {
+    const nextTemplate = balancedTemplates.find(
+      (tpl) => String(tpl.id) === nextTemplateId,
+    );
+
+    setTemplateId(nextTemplateId);
+    setSelectedEmployeeIds([]);
+    setReviewerEmployeeId("");
+    setEmployeeSearch("");
+    setEmployees([]);
+    setEmployeesError("");
+    setEmployeesLoading(Boolean(nextTemplate?.roleCode));
+  };
+
+  const handleRetryEmployees = () => {
+    setEmployeesError("");
+    setEmployeesLoading(true);
+    setEmployeeReloadKey((key) => key + 1);
+  };
+
   const filteredEmployees = useMemo(() => {
     const q = employeeSearch.trim().toLowerCase();
     if (!q) return employees;
     return employees.filter((emp) =>
-      [emp.fullName, emp.employeeCode, emp.email, emp.departmentName, emp.roleCode]
-        .some((v) => String(v || "").toLowerCase().includes(q)),
+      [
+        emp.fullName,
+        emp.employeeCode,
+        emp.email,
+        emp.departmentName,
+        emp.roleLabel,
+      ].some((v) => String(v || "").toLowerCase().includes(q)),
     );
   }, [employees, employeeSearch]);
 
@@ -91,12 +199,28 @@ function AssignKraModal({ templates, employees, onClose, onCreated }) {
     event.preventDefault();
     setFormError("");
 
-    if (!templateId) {
+    if (!selectedTemplate) {
       setFormError("Select a balanced KRA template.");
       return;
     }
+    if (!roleCode) {
+      setFormError("The selected template does not have a role configured.");
+      return;
+    }
+    if (employeesLoading) {
+      setFormError("Wait for the role's employees to finish loading.");
+      return;
+    }
     if (selectedEmployeeIds.length === 0) {
-      setFormError("Select at least one employee or manager.");
+      setFormError(`Select at least one employee with the ${roleLabel} role.`);
+      return;
+    }
+
+    const allowedIds = new Set(employees.map((emp) => emp.id));
+    if (selectedEmployeeIds.some((id) => !allowedIds.has(id))) {
+      setFormError(
+        "Selected employees do not match the template role. Re-select employees from the listed role.",
+      );
       return;
     }
 
@@ -125,7 +249,7 @@ function AssignKraModal({ templates, employees, onClose, onCreated }) {
   return (
     <Modal
       title="Assign KRA Template"
-      subtitle="Select a balanced KRA template and assign it to employees or managers."
+      subtitle="Select a balanced KRA template, review its role, and assign it to employees in that role."
       icon={UserCheck}
       size="large"
       onClose={onClose}
@@ -143,7 +267,7 @@ function AssignKraModal({ templates, employees, onClose, onCreated }) {
             type="submit"
             form="assign-kra-form"
             className={`${buttonStyles.button} ${buttonStyles.primary}`}
-            disabled={saving}
+            disabled={saving || balancedTemplates.length === 0}
           >
             <Plus size={15} />
             {saving ? "Assigning..." : "Create Assignments"}
@@ -159,21 +283,45 @@ function AssignKraModal({ templates, employees, onClose, onCreated }) {
           </div>
         ) : null}
 
+        {balancedTemplates.length === 0 ? (
+          <div className={styles.errorNotice} role="alert">
+            <CircleAlert size={16} />
+            <span>
+              No balanced KRA templates are available. Create or fix a template
+              so its weightages total 100% before assigning.
+            </span>
+          </div>
+        ) : null}
+
         <div className={styles.formGrid}>
           <div className={styles.field}>
             <label htmlFor="assign-template">KRA Template</label>
             <select
               id="assign-template"
               value={templateId}
-              onChange={(e) => setTemplateId(e.target.value)}
+              onChange={(e) => handleTemplateChange(e.target.value)}
             >
               <option value="">Select template</option>
               {balancedTemplates.map((tpl) => (
                 <option key={tpl.id} value={tpl.id}>
-                  {tpl.name} ({tpl.department} - {tpl.kraCount} KRAs)
+                  {tpl.name} · {tpl.roleLabel || tpl.roleCode} ({tpl.kraCount}{" "}
+                  KRAs)
                 </option>
               ))}
             </select>
+          </div>
+
+          <div className={styles.field}>
+            <label htmlFor="assign-role">Role</label>
+            <input
+              id="assign-role"
+              type="text"
+              className={styles.readOnlyInput}
+              value={roleLabel || ""}
+              placeholder="Select a template to load its role"
+              readOnly
+              aria-label="Role selected from template"
+            />
           </div>
 
           <div className={styles.field}>
@@ -230,11 +378,12 @@ function AssignKraModal({ templates, employees, onClose, onCreated }) {
               id="assign-reviewer"
               value={reviewerEmployeeId}
               onChange={(e) => setReviewerEmployeeId(e.target.value)}
+              disabled={reviewersLoading}
             >
               <option value="">Default (Reporting Manager)</option>
-              {employees.map((emp) => (
+              {reviewers.map((emp) => (
                 <option key={emp.id} value={emp.id}>
-                  {emp.fullName} ({emp.roleCode})
+                  {emp.fullName} ({emp.roleLabel || emp.roleCode})
                 </option>
               ))}
             </select>
@@ -242,7 +391,8 @@ function AssignKraModal({ templates, employees, onClose, onCreated }) {
 
           <div className={`${styles.field} ${styles.fullWidth}`}>
             <label htmlFor="assign-emp-search">
-              Employees / Managers ({selectedEmployeeIds.length} selected)
+              Employees · {roleLabel || "select a role"} (
+              {selectedEmployeeIds.length} selected)
             </label>
             <input
               id="assign-emp-search"
@@ -250,11 +400,33 @@ function AssignKraModal({ templates, employees, onClose, onCreated }) {
               value={employeeSearch}
               onChange={(e) => setEmployeeSearch(e.target.value)}
               placeholder="Filter employees by name, code or department..."
+              disabled={!roleCode || employeesLoading || Boolean(employeesError)}
             />
             <div className={styles.employeePicker}>
-              {filteredEmployees.length === 0 ? (
+              {!roleCode ? (
                 <div className={styles.secondaryText}>
-                  No active employees match your search.
+                  Select a KRA template to load employees for its role.
+                </div>
+              ) : employeesLoading ? (
+                <div className={styles.secondaryText}>
+                  Loading employees for {roleLabel}...
+                </div>
+              ) : employeesError ? (
+                <div className={styles.pickerError}>
+                  <span>{employeesError}</span>
+                  <button
+                    type="button"
+                    className={`${buttonStyles.button} ${buttonStyles.secondary}`}
+                    onClick={handleRetryEmployees}
+                  >
+                    Retry
+                  </button>
+                </div>
+              ) : filteredEmployees.length === 0 ? (
+                <div className={styles.secondaryText}>
+                  {employees.length === 0
+                    ? `No active employees found with the ${roleLabel} role.`
+                    : "No employees match your search."}
                 </div>
               ) : (
                 filteredEmployees.map((emp) => (
@@ -268,7 +440,7 @@ function AssignKraModal({ templates, employees, onClose, onCreated }) {
                       {emp.fullName} ({emp.employeeCode})
                     </span>
                     <span className={styles.employeeOptionMeta}>
-                      {emp.departmentName} · {emp.roleCode}
+                      {emp.departmentName} · {emp.roleLabel || emp.roleCode}
                     </span>
                   </label>
                 ))
@@ -560,7 +732,7 @@ function AssignmentDetailsModal({
 function KraAssignments() {
   const [assignments, setAssignments] = useState([]);
   const [templates, setTemplates] = useState([]);
-  const [employees, setEmployees] = useState([]);
+  const [roles, setRoles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -568,6 +740,7 @@ function KraAssignments() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [templateFilter, setTemplateFilter] = useState("");
+  const [roleFilter, setRoleFilter] = useState("");
 
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [selectedAssignmentId, setSelectedAssignmentId] = useState(null);
@@ -579,13 +752,13 @@ function KraAssignments() {
     Promise.all([
       fetchKraAssignments(),
       fetchKraTemplates(),
-      fetchAssignableEmployees(),
+      fetchKraRoles(),
     ])
-      .then(([assignData, tplData, empData]) => {
+      .then(([assignData, tplData, roleData]) => {
         if (!cancelled) {
           setAssignments(assignData);
           setTemplates(tplData);
-          setEmployees(empData);
+          setRoles(roleData);
           setError("");
         }
       })
@@ -618,16 +791,19 @@ function KraAssignments() {
       if (templateFilter && String(item.templateId) !== templateFilter) {
         return false;
       }
+      if (roleFilter && item.roleCode !== roleFilter) return false;
       if (!q) return true;
       return [
         item.assignmentCode,
         item.employeeName,
         item.employeeCode,
         item.templateName,
+        item.roleCode,
+        item.roleLabel,
         item.reviewCycle,
       ].some((v) => String(v || "").toLowerCase().includes(q));
     });
-  }, [assignments, search, statusFilter, templateFilter]);
+  }, [assignments, search, statusFilter, templateFilter, roleFilter]);
 
   const stats = useMemo(() => {
     const active = assignments.filter((a) => a.status !== "CANCELLED");
@@ -823,6 +999,20 @@ function KraAssignments() {
           ))}
         </select>
 
+        <select
+          className={styles.filterSelect}
+          value={roleFilter}
+          onChange={(e) => setRoleFilter(e.target.value)}
+          aria-label="Filter by role"
+        >
+          <option value="">All roles</option>
+          {roles.map((role) => (
+            <option key={role.roleCode} value={role.roleCode}>
+              {role.roleLabel}
+            </option>
+          ))}
+        </select>
+
         <span className={styles.resultCount}>
           Showing {filteredAssignments.length} of {assignments.length}
         </span>
@@ -835,6 +1025,7 @@ function KraAssignments() {
               <tr>
                 <th>Code</th>
                 <th>Employee</th>
+                <th>Role</th>
                 <th>KRA Template</th>
                 <th>Cycle & Due</th>
                 <th>Progress</th>
@@ -846,13 +1037,13 @@ function KraAssignments() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={8} className={styles.emptyCell}>
+                  <td colSpan={9} className={styles.emptyCell}>
                     Loading KRA assignments...
                   </td>
                 </tr>
               ) : filteredAssignments.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className={styles.emptyCell}>
+                  <td colSpan={9} className={styles.emptyCell}>
                     No KRA assignments found. Click "Assign KRA" to assign a
                     template.
                   </td>
@@ -870,9 +1061,21 @@ function KraAssignments() {
                         {item.employeeName}
                       </div>
                       <div className={styles.secondaryText}>
-                        {item.employeeCode} ·{" "}
-                        {item.employeeDepartmentName || item.department}
+                        {item.employeeCode}
+                        {item.employeeDepartmentName
+                          ? ` · ${item.employeeDepartmentName}`
+                          : ""}
                       </div>
+                    </td>
+                    <td>
+                      <div className={styles.primaryText}>
+                        {item.roleLabel || item.roleCode || "—"}
+                      </div>
+                      {item.roleCode && item.roleLabel !== item.roleCode ? (
+                        <div className={styles.secondaryText}>
+                          {item.roleCode}
+                        </div>
+                      ) : null}
                     </td>
                     <td>
                       <div className={styles.primaryText}>
@@ -963,7 +1166,6 @@ function KraAssignments() {
       {showAssignModal ? (
         <AssignKraModal
           templates={templates}
-          employees={employees}
           onClose={() => setShowAssignModal(false)}
           onCreated={handleCreated}
         />

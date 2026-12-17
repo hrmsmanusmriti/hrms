@@ -9,8 +9,8 @@ import {
  * Validates the template form values.
  * Returns an errors object; every entry is a human readable message.
  */
-export function validateTemplate(values, templates, editingId) {
-  const errors = { name: "", department: "", total: "", kras: {} };
+export function validateTemplate(values, templates, editingId, roles = []) {
+  const errors = { name: "", roleCode: "", total: "", kras: {} };
 
   const name = values.name.trim();
 
@@ -28,12 +28,17 @@ export function validateTemplate(values, templates, editingId) {
     errors.name = "Another template already uses this name.";
   }
 
-  const department = values.department.trim();
+  const roleCode = String(values.roleCode || "").trim();
 
-  if (!department) {
-    errors.department = "Department is required.";
-  } else if (department.length > 60) {
-    errors.department = "Department must be 60 characters or fewer.";
+  if (!roleCode) {
+    errors.roleCode = "Role is required.";
+  } else if (roleCode.length > 30) {
+    errors.roleCode = "Role must be 30 characters or fewer.";
+  } else if (
+    roles.length > 0 &&
+    !roles.some((role) => role.roleCode === roleCode)
+  ) {
+    errors.roleCode = "Select a valid role.";
   }
 
   if (values.kras.length === 0) {
@@ -86,7 +91,7 @@ export function validateTemplate(values, templates, editingId) {
 export function hasValidationErrors(errors) {
   return Boolean(
     errors.name ||
-      errors.department ||
+      errors.roleCode ||
       errors.total ||
       Object.values(errors.kras).some(
         (kraErrors) => Object.keys(kraErrors).length > 0,

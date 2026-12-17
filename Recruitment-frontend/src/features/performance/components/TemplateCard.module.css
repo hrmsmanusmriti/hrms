@@ -69,7 +69,7 @@
   overflow-wrap: anywhere;
 }
 
-.department {
+.role {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -79,7 +79,7 @@
   font-weight: 600;
 }
 
-.department svg {
+.role svg {
   color: #9aa8bc;
   flex-shrink: 0;
 }

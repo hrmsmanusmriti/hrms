@@ -78,6 +78,7 @@
 }
 
 .field input,
+.field select,
 .field textarea {
   width: 100%;
   padding: 9px 11px;
@@ -99,6 +100,7 @@
 }
 
 .field input:focus,
+.field select:focus,
 .field textarea:focus {
   outline: none;
   border-color: #4f7df3;
@@ -106,6 +108,7 @@
 }
 
 .field input[aria-invalid="true"],
+.field select[aria-invalid="true"],
 .field textarea[aria-invalid="true"] {
   border-color: #e08a8a;
   background: #fffafa;

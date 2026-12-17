@@ -23,18 +23,6 @@ import buttonStyles from "./Buttons.module.css";
 import Modal from "./Modal";
 import styles from "./TemplateFormModal.module.css";
 
-const DEPARTMENT_SUGGESTIONS = [
-  "Engineering",
-  "Management",
-  "Human Resources",
-  "General",
-  "Sales",
-  "Marketing",
-  "Finance",
-  "Operations",
-  "Customer Support",
-];
-
 function blankKra() {
   return {
     id: createId("kra"),
@@ -48,7 +36,7 @@ function toFormValues(template) {
   if (!template) {
     return {
       name: "",
-      department: "",
+      roleCode: "",
       description: "",
       kras: [blankKra()],
     };
@@ -56,7 +44,7 @@ function toFormValues(template) {
 
   return {
     name: template.name,
-    department: template.department,
+    roleCode: template.roleCode || "",
     description: template.description || "",
     kras:
       template.kras.length > 0
@@ -68,7 +56,7 @@ function toFormValues(template) {
   };
 }
 
-function TemplateFormModal({ template, templates, onClose, onSave }) {
+function TemplateFormModal({ template, templates, roles, onClose, onSave }) {
   const isEdit = Boolean(template);
   const [values, setValues] = useState(() => toFormValues(template));
   const [submitted, setSubmitted] = useState(false);
@@ -80,8 +68,8 @@ function TemplateFormModal({ template, templates, onClose, onSave }) {
   const difference = roundWeightage(TARGET_WEIGHTAGE - total);
 
   const errors = useMemo(
-    () => validateTemplate(values, templates, template?.id),
-    [values, templates, template],
+    () => validateTemplate(values, templates, template?.id, roles),
+    [values, templates, template, roles],
   );
 
   const showError = submitted;
@@ -125,7 +113,7 @@ function TemplateFormModal({ template, templates, onClose, onSave }) {
     try {
       await onSave({
         name: values.name.trim(),
-        department: values.department.trim(),
+        roleCode: values.roleCode.trim(),
         description: values.description.trim(),
         kras: values.kras.map((kra) => ({
           itemCode: kra.itemCode,
@@ -204,8 +192,8 @@ function TemplateFormModal({ template, templates, onClose, onSave }) {
             <div>
               <strong>Please fix the highlighted fields.</strong>
               <p>
-                Template name, department and each KRA need valid values, and
-                the total weightage must be exactly 100%.
+                Template name, role and each KRA need valid values, and the
+                total weightage must be exactly 100%.
               </p>
             </div>
           </div>
@@ -232,26 +220,29 @@ function TemplateFormModal({ template, templates, onClose, onSave }) {
           </div>
 
           <div className={styles.field}>
-            <label htmlFor="template-department">
-              Department <span className={styles.required}>*</span>
+            <label htmlFor="template-role">
+              Role <span className={styles.required}>*</span>
             </label>
-            <input
-              id="template-department"
-              type="text"
-              list="kra-department-options"
-              value={values.department}
-              onChange={(event) => updateValue("department", event.target.value)}
-              placeholder="e.g. Engineering"
-              maxLength={60}
-              aria-invalid={Boolean(showError && errors.department)}
-            />
-            <datalist id="kra-department-options">
-              {DEPARTMENT_SUGGESTIONS.map((department) => (
-                <option key={department} value={department} />
+            <select
+              id="template-role"
+              value={values.roleCode}
+              onChange={(event) => updateValue("roleCode", event.target.value)}
+              aria-invalid={Boolean(showError && errors.roleCode)}
+            >
+              <option value="">Select role</option>
+              {roles.map((role) => (
+                <option key={role.roleCode} value={role.roleCode}>
+                  {role.roleLabel}
+                </option>
               ))}
-            </datalist>
-            {showError && errors.department ? (
-              <span className={styles.errorText}>{errors.department}</span>
+            </select>
+            {roles.length === 0 ? (
+              <span className={styles.optional}>
+                No roles are available yet.
+              </span>
+            ) : null}
+            {showError && errors.roleCode ? (
+              <span className={styles.errorText}>{errors.roleCode}</span>
             ) : null}
           </div>
 

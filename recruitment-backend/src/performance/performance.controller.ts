@@ -31,24 +31,26 @@ export class PerformanceController {
     return this.performanceService.getDashboardOverview();
   }
 
-  // KRA Templates
+  // Role directory (derived from the existing employees.role_code model)
 
   @RequireRoles('HR_ADMIN', 'ADMIN', 'DEPT_MANAGER')
-  @Get('templates/departments')
-  listDepartments() {
-    return this.performanceService.listDepartments();
+  @Get('roles')
+  listRoles() {
+    return this.performanceService.listRoles();
   }
+
+  // KRA Templates
 
   @RequireRoles('HR_ADMIN', 'ADMIN', 'DEPT_MANAGER')
   @Get('templates')
   listTemplates(
     @Query('search') search?: string,
-    @Query('department') department?: string,
+    @Query('roleCode') roleCode?: string,
     @Query('predefined') predefined?: string,
   ) {
     return this.performanceService.listTemplates({
       search,
-      department,
+      roleCode,
       predefined,
     });
   }
@@ -87,12 +89,10 @@ export class PerformanceController {
   @Get('employees')
   listAssignableEmployees(
     @Req() req: any,
-    @Query('departmentId') departmentId?: string,
     @Query('roleCode') roleCode?: string,
     @Query('search') search?: string,
   ) {
     return this.performanceService.listAssignableEmployees(req.user, {
-      departmentId,
       roleCode,
       search,
     });
@@ -119,7 +119,7 @@ export class PerformanceController {
     @Query('status') status?: string,
     @Query('templateId') templateId?: string,
     @Query('employeeId') employeeId?: string,
-    @Query('departmentId') departmentId?: string,
+    @Query('roleCode') roleCode?: string,
     @Query('reviewCycle') reviewCycle?: string,
     @Query('search') search?: string,
   ) {
@@ -127,7 +127,7 @@ export class PerformanceController {
       status,
       templateId,
       employeeId,
-      departmentId,
+      roleCode,
       reviewCycle,
       search,
     });

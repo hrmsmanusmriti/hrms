@@ -23,9 +23,9 @@ function TemplateDetailsModal({ template, onClose, onEdit }) {
   return (
     <Modal
       title={template.name}
-      subtitle={`${template.department} · ${template.kras.length} KRA task${
-        template.kras.length === 1 ? "" : "s"
-      }`}
+      subtitle={`${template.roleLabel || template.roleCode} · ${
+        template.kras.length
+      } KRA task${template.kras.length === 1 ? "" : "s"}`}
       icon={Layers}
       size="large"
       onClose={onClose}

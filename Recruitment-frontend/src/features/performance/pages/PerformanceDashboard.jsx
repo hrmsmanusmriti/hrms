@@ -30,7 +30,7 @@ const EMPTY_DASHBOARD = {
     custom: 0,
     totalKras: 0,
     balanced: 0,
-    departments: 0,
+    roles: 0,
   },
   assignmentStats: {
     total: 0,
@@ -162,9 +162,7 @@ function PerformanceDashboard() {
               {loading ? "—" : stats.balanced}
             </strong>
             <span className={styles.statMeta}>
-              {loading
-                ? "Loading..."
-                : `${stats.departments} departments covered`}
+              {loading ? "Loading..." : `${stats.roles} roles covered`}
             </span>
           </div>
         </article>
@@ -219,7 +217,7 @@ function PerformanceDashboard() {
             <thead>
               <tr>
                 <th>Template</th>
-                <th>Department</th>
+                <th>Role</th>
                 <th>KRAs</th>
                 <th>Total Weightage</th>
                 <th>Type</th>
@@ -255,7 +253,7 @@ function PerformanceDashboard() {
                           </div>
                         ) : null}
                       </td>
-                      <td>{template.department || "-"}</td>
+                      <td>{template.roleLabel || template.roleCode || "-"}</td>
                       <td>{template.kras?.length || 0}</td>
                       <td>
                         <span

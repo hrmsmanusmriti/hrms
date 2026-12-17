@@ -90,6 +90,12 @@ export async function fetchPerformanceDashboard() {
   return data;
 }
 
+// Roles (derived from the existing employee role model)
+export async function fetchKraRoles() {
+  const { data } = await http.get("/performance/roles");
+  return Array.isArray(data) ? data : [];
+}
+
 // KRA Templates
 export async function fetchKraTemplates(filters = {}) {
   const { data } = await http.get("/performance/templates", {

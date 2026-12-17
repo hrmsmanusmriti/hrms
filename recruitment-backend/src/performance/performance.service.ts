@@ -15,8 +15,11 @@ import {
   ALLOWED_TASK_STATUSES,
   ASSIGNMENT_STATUS_TRANSITIONS,
   AssignmentStatus,
+  formatRoleLabel,
   PREDEFINED_KRA_TEMPLATES,
   roundWeightage,
+  SYSTEM_ROLE_CODES,
+  SystemRoleCode,
   TARGET_WEIGHTAGE,
   TaskStatus,
 } from '../common/performance.constants';
@@ -38,7 +41,7 @@ export interface KraItemInput {
 
 export interface SaveTemplatePayload {
   name: string;
-  department: string;
+  roleCode: string;
   description?: string;
   kras: KraItemInput[];
 }
@@ -97,7 +100,8 @@ export class PerformanceService implements OnModuleInit {
           id BIGSERIAL PRIMARY KEY,
           template_code VARCHAR(50) NOT NULL UNIQUE,
           name VARCHAR(80) NOT NULL,
-          department VARCHAR(60) NOT NULL,
+          role_code VARCHAR(30) NOT NULL,
+          department VARCHAR(60),
           description VARCHAR(300),
           is_predefined BOOLEAN NOT NULL DEFAULT FALSE,
           created_by_employee_id BIGINT REFERENCES public.employees(id),
@@ -108,9 +112,6 @@ export class PerformanceService implements OnModuleInit {
 
         CREATE UNIQUE INDEX IF NOT EXISTS uq_kra_templates_name_lower
           ON public.kra_templates (LOWER(TRIM(name)));
-
-        CREATE INDEX IF NOT EXISTS idx_kra_templates_department
-          ON public.kra_templates (department);
 
         CREATE TABLE IF NOT EXISTS public.kra_template_items (
           id BIGSERIAL PRIMARY KEY,
@@ -136,7 +137,8 @@ export class PerformanceService implements OnModuleInit {
           assignment_code VARCHAR(40) NOT NULL UNIQUE,
           template_id BIGINT REFERENCES public.kra_templates(id) ON DELETE SET NULL,
           template_name_snapshot VARCHAR(80) NOT NULL,
-          department_snapshot VARCHAR(60) NOT NULL,
+          role_code_snapshot VARCHAR(30) NOT NULL,
+          department_snapshot VARCHAR(60),
           employee_id BIGINT NOT NULL REFERENCES public.employees(id) ON DELETE CASCADE,
           reviewer_employee_id BIGINT REFERENCES public.employees(id),
           assigned_by_employee_id BIGINT NOT NULL REFERENCES public.employees(id),
@@ -202,13 +204,66 @@ export class PerformanceService implements OnModuleInit {
           ON public.kra_assignment_tasks (assignment_id, sort_order, id);
       `);
 
+      // Idempotent migration from the old department-based schema. Existing
+      // department values are preserved; role_code is backfilled without
+      // deleting or rewriting any template or assignment records.
+      await client.query(`
+        ALTER TABLE public.kra_templates
+          ADD COLUMN IF NOT EXISTS role_code VARCHAR(30);
+
+        ALTER TABLE public.kra_templates
+          ALTER COLUMN department DROP NOT NULL;
+
+        UPDATE public.kra_templates
+        SET role_code = CASE
+          WHEN template_code = 'tpl_manager' THEN 'DEPT_MANAGER'
+          WHEN template_code = 'tpl_hr_executive' THEN 'HR_ADMIN'
+          WHEN template_code IN ('tpl_software_developer', 'tpl_general_employee') THEN 'EMPLOYEE'
+          WHEN LOWER(TRIM(COALESCE(department, ''))) IN ('management', 'managers') THEN 'DEPT_MANAGER'
+          WHEN LOWER(TRIM(COALESCE(department, ''))) IN ('human resources', 'hr') THEN 'HR_ADMIN'
+          ELSE 'EMPLOYEE'
+        END
+        WHERE role_code IS NULL;
+
+        ALTER TABLE public.kra_templates
+          ALTER COLUMN role_code SET NOT NULL;
+
+        UPDATE public.kra_templates
+        SET description = REPLACE(description, 'department-agnostic', 'role-agnostic')
+        WHERE template_code = 'tpl_general_employee'
+          AND description LIKE '%department-agnostic%';
+
+        CREATE INDEX IF NOT EXISTS idx_kra_templates_role_code
+          ON public.kra_templates (role_code);
+
+        ALTER TABLE public.kra_assignments
+          ADD COLUMN IF NOT EXISTS role_code_snapshot VARCHAR(30);
+
+        ALTER TABLE public.kra_assignments
+          ALTER COLUMN department_snapshot DROP NOT NULL;
+
+        UPDATE public.kra_assignments ka
+        SET role_code_snapshot = COALESCE(
+          (SELECT kt.role_code FROM public.kra_templates kt WHERE kt.id = ka.template_id),
+          (SELECT e.role_code FROM public.employees e WHERE e.id = ka.employee_id),
+          'EMPLOYEE'
+        )
+        WHERE ka.role_code_snapshot IS NULL;
+
+        ALTER TABLE public.kra_assignments
+          ALTER COLUMN role_code_snapshot SET NOT NULL;
+
+        CREATE INDEX IF NOT EXISTS idx_kra_assignments_role_status
+          ON public.kra_assignments (role_code_snapshot, status);
+      `);
+
       for (const preset of PREDEFINED_KRA_TEMPLATES) {
         const insertedRes = await client.query(
-          `INSERT INTO kra_templates (template_code, name, department, description, is_predefined)
+          `INSERT INTO kra_templates (template_code, name, role_code, description, is_predefined)
            VALUES ($1, $2, $3, $4, TRUE)
            ON CONFLICT (template_code) DO NOTHING
            RETURNING id`,
-          [preset.templateCode, preset.name, preset.department, preset.description],
+          [preset.templateCode, preset.name, preset.roleCode, preset.description],
         );
 
         const templateId = insertedRes.rows[0]?.id;
@@ -245,12 +300,19 @@ export class PerformanceService implements OnModuleInit {
       throw new BadRequestException('Template name must be 80 characters or fewer.');
     }
 
-    const department = String(payload?.department ?? '').trim();
-    if (!department) {
-      throw new BadRequestException('Department is required.');
+    const roleCode = String(payload?.roleCode ?? '')
+      .trim()
+      .toUpperCase();
+    if (!roleCode) {
+      throw new BadRequestException('Role is required.');
     }
-    if (department.length > 60) {
-      throw new BadRequestException('Department must be 60 characters or fewer.');
+    if (roleCode.length > 30) {
+      throw new BadRequestException('Role must be 30 characters or fewer.');
+    }
+    if (!SYSTEM_ROLE_CODES.includes(roleCode as SystemRoleCode)) {
+      throw new BadRequestException(
+        `roleCode must be one of: ${SYSTEM_ROLE_CODES.join(', ')}`,
+      );
     }
 
     const description = String(payload?.description ?? '').trim();
@@ -327,7 +389,7 @@ export class PerformanceService implements OnModuleInit {
 
     return {
       name,
-      department,
+      roleCode,
       description,
       kras: normalizedKras,
     };
@@ -355,11 +417,13 @@ export class PerformanceService implements OnModuleInit {
       const totalWeightage = roundWeightage(
         kras.reduce((sum, kra) => sum + kra.weightage, 0),
       );
+      const roleCode = String(row.role_code ?? '').trim();
       return {
         id,
         templateCode: row.template_code,
         name: row.name,
-        department: row.department,
+        roleCode,
+        roleLabel: formatRoleLabel(roleCode),
         description: row.description ?? '',
         predefined: Boolean(row.is_predefined),
         totalWeightage,
@@ -446,9 +510,16 @@ export class PerformanceService implements OnModuleInit {
     const custom = total - predefined;
     const totalKras = templates.reduce((sum, t) => sum + t.kras.length, 0);
     const balanced = templates.filter((t) => t.isBalanced).length;
-    const departments = [...new Set(templates.map((t) => t.department))]
-      .filter(Boolean)
-      .sort((a, b) => a.localeCompare(b));
+    const roles = [
+      ...new Map(
+        templates
+          .filter((t) => t.roleCode)
+          .map((t) => [
+            t.roleCode,
+            { roleCode: t.roleCode, roleLabel: t.roleLabel },
+          ]),
+      ).values(),
+    ].sort((a, b) => a.roleLabel.localeCompare(b.roleLabel));
 
     const recentTemplates = [...templates]
       .sort(
@@ -480,7 +551,7 @@ export class PerformanceService implements OnModuleInit {
         ka.assignment_code,
         ka.template_id,
         ka.template_name_snapshot,
-        ka.department_snapshot,
+        ka.role_code_snapshot,
         ka.employee_id,
         emp.full_name AS employee_name,
         emp.employee_code,
@@ -503,7 +574,7 @@ export class PerformanceService implements OnModuleInit {
         custom,
         totalKras,
         balanced,
-        departments: departments.length,
+        roles: roles.length,
       },
       assignmentStats: {
         total: Number(aStats.total ?? 0),
@@ -515,14 +586,15 @@ export class PerformanceService implements OnModuleInit {
         cancelled: Number(aStats.cancelled ?? 0),
         averageProgress: Number(aStats.average_progress ?? 0),
       },
-      departments,
+      roles,
       recentTemplates,
       recentAssignments: recentAssignmentsRes.rows.map((r) => ({
         id: Number(r.id),
         assignmentCode: r.assignment_code,
         templateId: r.template_id ? Number(r.template_id) : null,
         templateName: r.template_name_snapshot,
-        department: r.department_snapshot,
+        roleCode: r.role_code_snapshot,
+        roleLabel: formatRoleLabel(r.role_code_snapshot),
         employeeId: Number(r.employee_id),
         employeeName: r.employee_name,
         employeeCode: r.employee_code,
@@ -539,28 +611,53 @@ export class PerformanceService implements OnModuleInit {
 
   // 2. KRA Templates CRUD
 
-  async listDepartments(): Promise<string[]> {
-    const res = await this.db.query(
-      `SELECT DISTINCT department FROM kra_templates ORDER BY department ASC`,
-    );
-    return res.rows.map((r) => r.department).filter(Boolean);
+  // Role directory derived from the existing employees model. The UI never
+  // hardcodes role options; it consumes this endpoint.
+  async listRoles(): Promise<
+    Array<{ roleCode: string; roleLabel: string; employeeCount: number }>
+  > {
+    const res = await this.db.query(`
+      SELECT
+        role_code,
+        COUNT(*) FILTER (
+          WHERE is_active = TRUE AND status <> 'INACTIVE'
+        )::int AS employee_count
+      FROM employees
+      WHERE role_code IS NOT NULL
+      GROUP BY role_code
+      ORDER BY role_code ASC
+    `);
+
+    if (res.rows.length === 0) {
+      return SYSTEM_ROLE_CODES.map((roleCode) => ({
+        roleCode,
+        roleLabel: formatRoleLabel(roleCode),
+        employeeCount: 0,
+      }));
+    }
+
+    return res.rows.map((r) => ({
+      roleCode: r.role_code,
+      roleLabel: formatRoleLabel(r.role_code),
+      employeeCount: Number(r.employee_count),
+    }));
   }
 
   async listTemplates(filters: {
     search?: string;
-    department?: string;
+    roleCode?: string;
     predefined?: string;
   }) {
     const conditions: string[] = [];
     const params: any[] = [];
 
     if (
-      filters.department !== undefined &&
-      filters.department.trim() !== '' &&
-      filters.department.trim().toLowerCase() !== 'all'
+      filters.roleCode !== undefined &&
+      filters.roleCode.trim() !== '' &&
+      filters.roleCode.trim().toLowerCase() !== 'all'
     ) {
-      params.push(filters.department.trim());
-      conditions.push(`LOWER(t.department) = LOWER($${params.length})`);
+      params.push(filters.roleCode.trim().toUpperCase());
+      conditions.push(`LOWER(t.role_code) = LOWER($${params.length})`);
     }
 
     if (filters.predefined !== undefined && filters.predefined !== '') {
@@ -577,7 +674,8 @@ export class PerformanceService implements OnModuleInit {
       conditions.push(
         `(
           t.name ILIKE $${params.length}
-          OR t.department ILIKE $${params.length}
+          OR t.role_code ILIKE $${params.length}
+          OR REPLACE(t.role_code, '_', ' ') ILIKE $${params.length}
           OR COALESCE(t.description, '') ILIKE $${params.length}
           OR EXISTS (
             SELECT 1 FROM kra_template_items ki
@@ -649,7 +747,7 @@ export class PerformanceService implements OnModuleInit {
 
       await client.query(
         `INSERT INTO kra_templates (
-           id, template_code, name, department, description,
+           id, template_code, name, role_code, description,
            is_predefined, created_by_employee_id, updated_by_employee_id
          )
          VALUES ($1, $2, $3, $4, $5, FALSE, $6, $6)`,
@@ -657,7 +755,7 @@ export class PerformanceService implements OnModuleInit {
           nextId,
           templateCode,
           validated.name,
-          validated.department,
+          validated.roleCode,
           validated.description,
           actor.employeeId,
         ],
@@ -704,14 +802,14 @@ export class PerformanceService implements OnModuleInit {
       await client.query(
         `UPDATE kra_templates
          SET name = $1,
-             department = $2,
+             role_code = $2,
              description = $3,
              updated_by_employee_id = $4,
              updated_at = NOW()
          WHERE id = $5`,
         [
           validated.name,
-          validated.department,
+          validated.roleCode,
           validated.description,
           actor.employeeId,
           templateId,
@@ -773,7 +871,7 @@ export class PerformanceService implements OnModuleInit {
 
   async listAssignableEmployees(
     actor: PerformanceActor,
-    filters: { departmentId?: string; roleCode?: string; search?: string },
+    filters: { roleCode?: string; search?: string },
   ) {
     const conditions: string[] = [
       `e.is_active = TRUE`,
@@ -783,10 +881,6 @@ export class PerformanceService implements OnModuleInit {
 
     if (actor.roleCode === 'DEPT_MANAGER') {
       params.push(actor.departmentId);
-      conditions.push(`e.department_id = $${params.length}`);
-    } else if (filters.departmentId) {
-      const deptId = this.assertPositiveInt(filters.departmentId, 'departmentId');
-      params.push(deptId);
       conditions.push(`e.department_id = $${params.length}`);
     }
 
@@ -831,6 +925,7 @@ export class PerformanceService implements OnModuleInit {
       fullName: r.full_name,
       email: r.email,
       roleCode: r.role_code,
+      roleLabel: formatRoleLabel(r.role_code),
       status: r.status,
       departmentId: Number(r.department_id),
       departmentName: r.department_name,
@@ -885,7 +980,8 @@ export class PerformanceService implements OnModuleInit {
         assignmentCode: row.assignment_code,
         templateId: row.template_id ? Number(row.template_id) : null,
         templateName: row.template_name_snapshot,
-        department: row.department_snapshot,
+        roleCode: row.role_code_snapshot,
+        roleLabel: formatRoleLabel(row.role_code_snapshot),
         employeeId: Number(row.employee_id),
         employeeCode: row.employee_code,
         employeeName: row.employee_name,
@@ -1031,6 +1127,15 @@ export class PerformanceService implements OnModuleInit {
         throw new NotFoundException(`KRA template #${templateId} not found`);
       }
 
+      const templateRoleCode = String(template.role_code ?? '')
+        .trim()
+        .toUpperCase();
+      if (!templateRoleCode) {
+        throw new ConflictException(
+          `KRA template "${template.name}" does not have a role configured`,
+        );
+      }
+
       const itemsRes = await client.query(
         `SELECT *
          FROM kra_template_items
@@ -1065,7 +1170,7 @@ export class PerformanceService implements OnModuleInit {
       }
 
       const empRes = await client.query(
-        `SELECT id, full_name, reporting_manager_id, is_active, status
+        `SELECT id, full_name, role_code, reporting_manager_id, is_active, status
          FROM employees
          WHERE id = ANY($1::bigint[])`,
         [employeeIds],
@@ -1079,6 +1184,14 @@ export class PerformanceService implements OnModuleInit {
         if (!emp || !emp.is_active || emp.status === 'INACTIVE') {
           throw new BadRequestException(
             `Employee #${empId} not found or inactive`,
+          );
+        }
+        const employeeRoleCode = String(emp.role_code ?? '')
+          .trim()
+          .toUpperCase();
+        if (employeeRoleCode !== templateRoleCode) {
+          throw new BadRequestException(
+            `Employee ${emp.full_name} has role ${formatRoleLabel(employeeRoleCode)}, but template "${template.name}" is for ${formatRoleLabel(templateRoleCode)}. Select employees from the template role only.`,
           );
         }
       }
@@ -1118,7 +1231,7 @@ export class PerformanceService implements OnModuleInit {
         await client.query(
           `INSERT INTO kra_assignments (
              id, assignment_code, template_id, template_name_snapshot,
-             department_snapshot, employee_id, reviewer_employee_id,
+             role_code_snapshot, employee_id, reviewer_employee_id,
              assigned_by_employee_id, review_cycle, period_start, period_end,
              due_date, status, overall_progress, hr_remarks
            )
@@ -1133,7 +1246,7 @@ export class PerformanceService implements OnModuleInit {
             assignmentCode,
             templateId,
             template.name,
-            template.department,
+            templateRoleCode,
             empId,
             reviewerId,
             actor.employeeId,
@@ -1186,7 +1299,7 @@ export class PerformanceService implements OnModuleInit {
       status?: string;
       templateId?: string;
       employeeId?: string;
-      departmentId?: string;
+      roleCode?: string;
       reviewCycle?: string;
       search?: string;
     },
@@ -1207,10 +1320,11 @@ export class PerformanceService implements OnModuleInit {
       conditions.push(
         `(emp.department_id = ${deptParam} OR ka.reviewer_employee_id = ${empParam} OR ka.employee_id = ${empParam})`,
       );
-    } else if (filters.departmentId) {
-      const deptId = this.assertPositiveInt(filters.departmentId, 'departmentId');
-      params.push(deptId);
-      conditions.push(`emp.department_id = $${params.length}`);
+    }
+
+    if (filters.roleCode && filters.roleCode.trim() !== '') {
+      params.push(filters.roleCode.trim().toUpperCase());
+      conditions.push(`LOWER(ka.role_code_snapshot) = LOWER($${params.length})`);
     }
 
     if (filters.status) {
@@ -1249,6 +1363,8 @@ export class PerformanceService implements OnModuleInit {
         `(
           ka.assignment_code ILIKE $${params.length}
           OR ka.template_name_snapshot ILIKE $${params.length}
+          OR ka.role_code_snapshot ILIKE $${params.length}
+          OR REPLACE(ka.role_code_snapshot, '_', ' ') ILIKE $${params.length}
           OR ka.review_cycle ILIKE $${params.length}
           OR emp.full_name ILIKE $${params.length}
           OR emp.employee_code ILIKE $${params.length}

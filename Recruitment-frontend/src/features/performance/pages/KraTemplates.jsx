@@ -11,14 +11,11 @@ import {
   X,
 } from "lucide-react";
 
-import {
-  getDepartments,
-  getTotalWeightage,
-  TARGET_WEIGHTAGE,
-} from "../data/kraTemplates";
+import { getTotalWeightage, TARGET_WEIGHTAGE } from "../data/kraTemplates";
 import {
   createKraTemplate,
   deleteKraTemplate,
+  fetchKraRoles,
   fetchKraTemplates,
   getApiErrorMessage,
   updateKraTemplate,
@@ -33,10 +30,11 @@ import styles from "./KraTemplates.module.css";
 
 function KraTemplates() {
   const [templates, setTemplates] = useState([]);
+  const [roles, setRoles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
-  const [department, setDepartment] = useState("all");
+  const [roleCode, setRoleCode] = useState("all");
   const [detailId, setDetailId] = useState(null);
   const [formState, setFormState] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -45,10 +43,11 @@ function KraTemplates() {
   useEffect(() => {
     let cancelled = false;
 
-    fetchKraTemplates()
-      .then((data) => {
+    Promise.all([fetchKraTemplates(), fetchKraRoles()])
+      .then(([templateData, roleData]) => {
         if (!cancelled) {
-          setTemplates(data);
+          setTemplates(templateData);
+          setRoles(roleData);
           setError("");
         }
       })
@@ -75,26 +74,25 @@ function KraTemplates() {
     return () => clearTimeout(timeout);
   }, [notice]);
 
-  const departments = useMemo(() => getDepartments(templates), [templates]);
-
   const filteredTemplates = useMemo(() => {
     const query = search.trim().toLowerCase();
 
     return templates.filter((template) => {
-      const matchesDepartment =
-        department === "all" || template.department === department;
+      const matchesRole =
+        roleCode === "all" || template.roleCode === roleCode;
 
-      if (!matchesDepartment) return false;
+      if (!matchesRole) return false;
       if (!query) return true;
 
       return [
         template.name,
-        template.department,
+        template.roleCode,
+        template.roleLabel,
         template.description,
         ...template.kras.map((kra) => kra.title),
       ].some((value) => String(value || "").toLowerCase().includes(query));
     });
-  }, [templates, search, department]);
+  }, [templates, search, roleCode]);
 
   const stats = useMemo(() => {
     const totalKras = templates.reduce(
@@ -121,11 +119,11 @@ function KraTemplates() {
     (template) => template.id === detailId,
   );
 
-  const hasFilters = Boolean(search.trim()) || department !== "all";
+  const hasFilters = Boolean(search.trim()) || roleCode !== "all";
 
   const clearFilters = () => {
     setSearch("");
-    setDepartment("all");
+    setRoleCode("all");
   };
 
   const openCreateForm = () => {
@@ -281,21 +279,21 @@ function KraTemplates() {
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search templates, departments or KRAs..."
+            placeholder="Search templates, roles or KRAs..."
             aria-label="Search templates"
           />
         </div>
 
         <select
           className={styles.filterSelect}
-          value={department}
-          onChange={(event) => setDepartment(event.target.value)}
-          aria-label="Filter by department"
+          value={roleCode}
+          onChange={(event) => setRoleCode(event.target.value)}
+          aria-label="Filter by role"
         >
-          <option value="all">All departments</option>
-          {departments.map((item) => (
-            <option key={item} value={item}>
-              {item}
+          <option value="all">All roles</option>
+          {roles.map((role) => (
+            <option key={role.roleCode} value={role.roleCode}>
+              {role.roleLabel}
             </option>
           ))}
         </select>
@@ -331,7 +329,7 @@ function KraTemplates() {
           <h2>No templates found</h2>
           <p>
             {hasFilters
-              ? "No template matches your search or department filter. Try a different keyword."
+              ? "No template matches your search or role filter. Try a different keyword."
               : "Create your first KRA template to start defining performance expectations."}
           </p>
 
@@ -373,6 +371,7 @@ function KraTemplates() {
         <TemplateFormModal
           template={formState.mode === "edit" ? formState.template : null}
           templates={templates}
+          roles={roles}
           onClose={() => setFormState(null)}
           onSave={handleSaveTemplate}
         />
