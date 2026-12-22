@@ -52,6 +52,13 @@ function PerformanceDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  function gotokratemplates(){
+    navigate("/hr/performance/assignments");
+  }
+  function gotokraassignments(){
+    navigate("/hr/performance/templates");
+  }
+
   useEffect(() => {
     let cancelled = false;
 
@@ -110,7 +117,7 @@ function PerformanceDashboard() {
             <button
               type="button"
               className={`${buttonStyles.button} ${buttonStyles.secondary}`}
-              onClick={() => navigate("/hr/performance/assignments")}
+              onClick={gotokratemplates}
             >
               <UserCheck size={16} />
               KRA Assignments
@@ -119,7 +126,7 @@ function PerformanceDashboard() {
             <button
               type="button"
               className={`${buttonStyles.button} ${buttonStyles.primary}`}
-              onClick={() => navigate("/hr/performance/templates")}
+              onClick={gotokraassignments}
             >
               <ClipboardList size={16} />
               Manage KRA Templates

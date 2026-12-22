@@ -194,6 +194,7 @@ function KraTemplates() {
             className={`${buttonStyles.button} ${buttonStyles.primary}`}
             onClick={openCreateForm}
           >
+            {/* add template button */}
             <Plus size={16} />
             Add Template
           </button>
@@ -229,7 +230,7 @@ function KraTemplates() {
           </button>
         </div>
       ) : null}
-
+      {/* kra templates dashboard */}
       <section className={styles.statsGrid}>
         <article className={styles.statCard}>
           <span className={`${styles.statIcon} ${styles.statIconBlue}`}>
@@ -272,6 +273,8 @@ function KraTemplates() {
         </article>
       </section>
 
+      {/* Filter */}
+
       <section className={styles.toolbar} aria-label="Template filters">
         <div className={styles.searchBox}>
           <Search size={16} />
@@ -302,6 +305,8 @@ function KraTemplates() {
           Showing {filteredTemplates.length} of {templates.length} templates
         </span>
       </section>
+
+{/* template cards */}
 
       {loading ? (
         <section className={styles.emptyState}>
