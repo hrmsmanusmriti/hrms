@@ -1,6 +1,5 @@
 import {
   FileSpreadsheet,
-  HelpCircle,
   ListChecks,
   Pencil,
   Percent,
@@ -16,12 +15,6 @@ import buttonStyles from "./Buttons.module.css";
 import Modal from "./Modal";
 import styles from "./AppraisalTemplateDetailsModal.module.css";
 
-const ROLE_LABELS = {
-  EMPLOYEE: "Employee Only",
-  MANAGER: "Manager Only",
-  BOTH: "Employee & Manager",
-};
-
 function AppraisalTemplateDetailsModal({
   template,
   canEdit = false,
@@ -29,7 +22,6 @@ function AppraisalTemplateDetailsModal({
   onEdit,
 }) {
   const competencies = template.competencies || [];
-  const questions = template.questions || [];
   const compTotal = getTotalWeightage(competencies);
   const compBalanced = compTotal === TARGET_WEIGHTAGE;
   const stageNames = [
@@ -113,16 +105,6 @@ function AppraisalTemplateDetailsModal({
             </strong>
           </div>
         </div>
-
-        <div className={styles.summaryCard}>
-          <span className={styles.summaryIcon}>
-            <HelpCircle size={17} />
-          </span>
-          <div>
-            <span className={styles.summaryLabel}>Open Questions</span>
-            <strong>{questions.length}</strong>
-          </div>
-        </div>
       </div>
 
       <div className={styles.flowBanner}>
@@ -185,47 +167,6 @@ function AppraisalTemplateDetailsModal({
               </td>
             </tr>
           </tfoot>
-        </table>
-      </div>
-
-      <div className={styles.sectionHeading} style={{ marginTop: "18px" }}>
-        <h4>Open-Ended Questions</h4>
-      </div>
-
-      <div className={styles.tableWrapper}>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th className={styles.indexColumn}>#</th>
-              <th>Question</th>
-              <th className={styles.roleColumn}>Answered By</th>
-              <th className={styles.reqColumn}>Required</th>
-            </tr>
-          </thead>
-          <tbody>
-            {questions.length === 0 ? (
-              <tr>
-                <td colSpan={4} className={styles.emptyCell}>
-                  No open-ended questions added.
-                </td>
-              </tr>
-            ) : (
-              questions.map((q, index) => (
-                <tr key={q.id}>
-                  <td className={styles.indexColumn}>{index + 1}</td>
-                  <td>
-                    <span className={styles.itemTitle}>{q.questionText}</span>
-                  </td>
-                  <td className={styles.roleColumn}>
-                    {ROLE_LABELS[q.targetRole] || q.targetRole}
-                  </td>
-                  <td className={styles.reqColumn}>
-                    {q.isMandatory ? "Yes" : "Optional"}
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
         </table>
       </div>
     </Modal>

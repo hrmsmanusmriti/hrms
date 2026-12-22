@@ -27,15 +27,6 @@ function blankCompetency() {
   };
 }
 
-function blankQuestion() {
-  return {
-    id: createId("q"),
-    questionText: "",
-    targetRole: "BOTH",
-    isMandatory: false,
-  };
-}
-
 function AppraisalTemplateFormModal({
   template,
   ratingScales,
@@ -67,9 +58,6 @@ function AppraisalTemplateFormModal({
   const [includeHrReview, setIncludeHrReview] = useState(
     template ? Boolean(template.includeHrReview) : true,
   );
-  const [enablePeer360, setEnablePeer360] = useState(
-    template ? Boolean(template.enablePeer360) : false,
-  );
   const [competencies, setCompetencies] = useState(() =>
     template?.competencies?.length
       ? template.competencies.map((c) => ({
@@ -77,11 +65,6 @@ function AppraisalTemplateFormModal({
           weightage: String(c.weightage),
         }))
       : [blankCompetency()],
-  );
-  const [questions, setQuestions] = useState(() =>
-    template?.questions?.length
-      ? template.questions.map((q) => ({ ...q }))
-      : [blankQuestion()],
   );
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
@@ -133,7 +116,7 @@ function AppraisalTemplateFormModal({
       includeSelfReview,
       includeManagerReview,
       includeHrReview,
-      enablePeer360,
+      enablePeer360: false,
       competencies: competencies
         .filter((c) => c.competencyName.trim() || c.weightage !== "")
         .map((c) => ({
@@ -141,13 +124,7 @@ function AppraisalTemplateFormModal({
           description: (c.description || "").trim(),
           weightage: Number(c.weightage),
         })),
-      questions: questions
-        .filter((q) => q.questionText.trim())
-        .map((q) => ({
-          questionText: q.questionText.trim(),
-          targetRole: q.targetRole,
-          isMandatory: Boolean(q.isMandatory),
-        })),
+      questions: [],
     };
 
     setSaving(true);
@@ -194,9 +171,8 @@ function AppraisalTemplateFormModal({
           <Info size={16} className={styles.guideIcon} />
           <span>
             Do not add individual employee KRAs here—this template only defines
-            the <strong>scoring split</strong>,{" "}
-            <strong>company-wide competencies</strong>, and{" "}
-            <strong>open-ended questions</strong>.
+            the <strong>scoring split</strong> and{" "}
+            <strong>company-wide competencies</strong>.
           </span>
         </div>
 
@@ -349,14 +325,6 @@ function AppraisalTemplateFormModal({
                   />
                   3. HR Approval
                 </label>
-                <label className={styles.checkboxLabel}>
-                  <input
-                    type="checkbox"
-                    checked={enablePeer360}
-                    onChange={(e) => setEnablePeer360(e.target.checked)}
-                  />
-                  Enable 360° Peer Feedback
-                </label>
               </div>
             </div>
           </div>
@@ -467,103 +435,6 @@ function AppraisalTemplateFormModal({
                   )
                 }
                 aria-label="Remove competency"
-              >
-                <Trash2 size={14} />
-              </button>
-            </div>
-          ))}
-        </div>
-
-        <div className={styles.stepSection}>
-          <div className={styles.stepHeader}>
-            <div className={styles.stepTitleRow}>
-              <span className={styles.stepNumber}>3</span>
-              <div>
-                <h3 className={styles.stepTitle}>
-                  Open-Ended Questions (Optional)
-                </h3>
-                <p className={styles.stepHint}>
-                  Text questions for reflections, wins, and training needs.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              className={`${buttonStyles.button} ${buttonStyles.secondary}`}
-              onClick={() => setQuestions((prev) => [...prev, blankQuestion()])}
-            >
-              <Plus size={14} />
-              Add Question
-            </button>
-          </div>
-
-          {questions.map((q) => (
-            <div key={q.id} className={styles.questionRow}>
-              <div className={styles.field}>
-                <label>Question</label>
-                <input
-                  type="text"
-                  value={q.questionText}
-                  onChange={(e) =>
-                    setQuestions((prev) =>
-                      prev.map((item) =>
-                        item.id === q.id
-                          ? { ...item, questionText: e.target.value }
-                          : item,
-                      ),
-                    )
-                  }
-                  placeholder="e.g. What were your biggest achievements?"
-                  maxLength={300}
-                />
-              </div>
-
-              <div className={styles.field}>
-                <label>Answered By</label>
-                <select
-                  value={q.targetRole}
-                  onChange={(e) =>
-                    setQuestions((prev) =>
-                      prev.map((item) =>
-                        item.id === q.id
-                          ? { ...item, targetRole: e.target.value }
-                          : item,
-                      ),
-                    )
-                  }
-                >
-                  <option value="EMPLOYEE">Employee Only</option>
-                  <option value="MANAGER">Manager Only</option>
-                  <option value="BOTH">Both Employee & Manager</option>
-                </select>
-              </div>
-
-              <label className={styles.checkboxLabel}>
-                <input
-                  type="checkbox"
-                  checked={q.isMandatory}
-                  onChange={(e) =>
-                    setQuestions((prev) =>
-                      prev.map((item) =>
-                        item.id === q.id
-                          ? { ...item, isMandatory: e.target.checked }
-                          : item,
-                      ),
-                    )
-                  }
-                />
-                Required
-              </label>
-
-              <button
-                type="button"
-                className={`${buttonStyles.button} ${buttonStyles.danger} ${buttonStyles.iconOnly}`}
-                onClick={() =>
-                  setQuestions((prev) =>
-                    prev.filter((item) => item.id !== q.id),
-                  )
-                }
-                aria-label="Remove question"
               >
                 <Trash2 size={14} />
               </button>

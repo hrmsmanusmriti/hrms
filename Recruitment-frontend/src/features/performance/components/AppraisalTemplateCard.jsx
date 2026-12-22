@@ -101,10 +101,6 @@ function AppraisalTemplateCard({
         <span className={`${styles.pill} ${styles.pillGreen}`}>
           Flow: {stageNames.join(" → ") || "Standard"}
         </span>
-        <span className={styles.pill}>
-          {template.questions?.length || 0} Question
-          {(template.questions?.length || 0) === 1 ? "" : "s"}
-        </span>
       </div>
 
       <div className={styles.footer}>
