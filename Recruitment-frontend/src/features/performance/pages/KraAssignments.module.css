@@ -2,6 +2,7 @@
   width: 100%;
   max-width: 1280px;
   margin: 0 auto;
+  padding: 26px 28px 44px;
 }
 
 .page * {
@@ -123,6 +124,7 @@
   gap: 8px;
   flex: 1 1 240px;
   min-width: 0;
+  height: 38px;
   padding: 0 11px;
   border: 1px solid #d9e2ee;
   border-radius: 9px;
@@ -136,7 +138,7 @@
 
 .searchBox input {
   width: 100%;
-  padding: 9px 0;
+  padding: 8px 0;
   border: none;
   background: transparent;
   color: #1f2a3a;
@@ -146,7 +148,8 @@
 }
 
 .filterSelect {
-  padding: 9px 11px;
+  height: 38px;
+  padding: 8px 11px;
   border: 1px solid #d9e2ee;
   border-radius: 9px;
   background: #ffffff;
@@ -188,6 +191,16 @@
   vertical-align: middle;
   font-size: 13px;
   color: #344256;
+}
+
+.table td:first-child,
+.table th:first-child {
+  white-space: nowrap;
+}
+
+.table th:last-child,
+.table td:last-child {
+  width: 185px;
 }
 
 .table th {
@@ -257,17 +270,33 @@
   white-space: nowrap;
 }
 
+.statusDRAFT { background: #f2f5f9; color: #5f6f82; }
 .statusASSIGNED { background: #eef4ff; color: #2f6fed; }
+.statusACKNOWLEDGED { background: #eef6ff; color: #1b65c7; }
 .statusIN_PROGRESS { background: #fff6e5; color: #c27a00; }
 .statusSUBMITTED { background: #eeedff; color: #5146bd; }
 .statusREVIEWED { background: #eaf8f8; color: #157d7d; }
 .statusCOMPLETED { background: #eaf7ef; color: #1e7f4f; }
+.statusLOCKED { background: #eef1f6; color: #344256; }
 .statusCANCELLED { background: #f2f5f9; color: #6b7a90; }
 
 .actionsCell {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.actionPrimaryBtn {
+  min-width: 124px;
+  height: 34px;
+  padding: 6px 12px;
+  font-size: 12px;
+  justify-content: center;
+}
+
+.actionsCell button {
+  height: 34px;
 }
 
 .emptyCell {
@@ -305,13 +334,28 @@
 .field select,
 .field textarea {
   width: 100%;
-  padding: 9px 11px;
+  min-height: 37px;
+  padding: 8px 11px;
   border: 1px solid #d7e0ea;
   border-radius: 9px;
   background: #ffffff;
   color: #1f2a3a;
   font-family: inherit;
   font-size: 12.5px;
+}
+
+.targetCustomGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 110px;
+  gap: 10px;
+  align-items: end;
+}
+
+.detailFieldsRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
 }
 
 .employeePicker {
@@ -400,17 +444,14 @@
 .taskList {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 .taskItem {
-  border: 1px solid #e6edf7;
+  border: 1px solid #e2eaf4;
   border-radius: 12px;
-  padding: 14px;
   background: #ffffff;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  overflow: hidden;
 }
 
 .taskHeader {
@@ -418,18 +459,60 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+  padding: 13px 16px;
+  background: #f8faff;
+  border-bottom: 1px solid #e9eff8;
+}
+
+.taskHeaderLeft {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.taskIndex {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #eef4ff;
+  color: #2f6fed;
+  font-size: 11.5px;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.taskHeaderMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .taskTitle {
   margin: 0;
   font-size: 14px;
+  font-weight: 700;
   color: #1f2a3a;
 }
 
 .taskDesc {
-  margin: 3px 0 0;
+  margin: 4px 0 0;
   font-size: 12px;
+  line-height: 1.45;
   color: #6b7a90;
+}
+
+.taskBody {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .weightPill {
@@ -442,36 +525,157 @@
   white-space: nowrap;
 }
 
-.taskControls {
+.taskMetricsGrid {
   display: grid;
-  grid-template-columns: 140px 120px 120px 1fr auto;
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
   align-items: end;
 }
 
-.statusBar {
+.taskFooter {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #f0f4f9;
+}
+
+.targetUpdateRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f0f4f9;
+}
+
+.taskSaveBtn {
+  height: 35px;
+  padding: 0 14px;
+  font-size: 12.5px;
+  margin-left: auto;
+}
+
+.workflowPanel {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px solid #e2eaf4;
+  border-radius: 12px;
+  background: #f8faff;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.workflowHeader {
+  display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid #edf1f5;
+  flex-wrap: wrap;
+}
+
+.workflowTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1f2a3a;
+}
+
+.workflowHint {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: #6b7a90;
 }
 
 .statusActions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }
 
+.statusActions button {
+  height: 36px;
+  padding: 0 13px;
+  font-size: 12.5px;
+}
+
+.workflowCancelBtn {
+  margin-left: auto;
+}
+
+.auditPanel {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid #e4ebf4;
+  border-radius: 12px;
+  background: #fbfcfe;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.auditTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1f2a3a;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.auditList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.auditEntry {
+  padding: 10px 12px;
+  border: 1px solid #e8eef6;
+  border-radius: 9px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.auditEntryTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #263449;
+}
+
+.auditEntryMeta {
+  font-size: 11px;
+  color: #708096;
+}
+
+.auditDiff {
+  font-size: 12px;
+  color: #425168;
+  line-height: 1.45;
+}
+
 @media (max-width: 900px) {
+  .page {
+    padding: 20px 16px 32px;
+  }
+
   .statsGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .taskControls {
+  .taskMetricsGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -481,11 +685,125 @@
 }
 
 @media (max-width: 640px) {
-  .formGrid {
+  .page {
+    padding: 16px 12px 28px;
+  }
+
+  .formGrid,
+  .targetCustomGrid,
+  .detailFieldsRow,
+  .taskMetricsGrid {
     grid-template-columns: 1fr;
+  }
+
+  .workflowCancelBtn {
+    margin-left: 0;
   }
 
   .statsGrid {
     grid-template-columns: 1fr;
   }
+}
+
+/* UX step guides & helper callouts */
+
+.guideBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 14px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  border: 1px solid #dfe9fb;
+  background: #f4f8ff;
+  color: #355284;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.stepSection {
+  margin-bottom: 18px;
+  padding: 14px;
+  border: 1px solid #e6edf7;
+  border-radius: 12px;
+  background: #fcfdff;
+}
+
+.stepHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.stepTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stepNumber {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #3285e9;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.stepTitle {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #1f2a3a;
+}
+
+.stepHint {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: #6b7a90;
+}
+
+.pickerToolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.pickerToolbar button {
+  min-height: 37px;
+}
+
+.pickerActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.weightBadgeOk,
+.weightBadgeWarn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.weightBadgeOk {
+  background: #eaf7ef;
+  color: #1e7f4f;
+}
+
+.weightBadgeWarn {
+  background: #fff6e5;
+  color: #c27a00;
 }

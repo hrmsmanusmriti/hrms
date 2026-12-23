@@ -10,7 +10,7 @@ import {
  * Returns an errors object; every entry is a human readable message.
  */
 export function validateTemplate(values, templates, editingId) {
-  const errors = { name: "", department: "", total: "", kras: {} };
+  const errors = { name: "", role: "", total: "", kras: {} };
 
   const name = values.name.trim();
 
@@ -28,16 +28,16 @@ export function validateTemplate(values, templates, editingId) {
     errors.name = "Another template already uses this name.";
   }
 
-  const department = values.department.trim();
+  const role = String(values.role || "").trim();
 
-  if (!department) {
-    errors.department = "Department is required.";
-  } else if (department.length > 60) {
-    errors.department = "Department must be 60 characters or fewer.";
+  if (!role) {
+    errors.role = "Please select a role.";
+  } else if (role.length > 120) {
+    errors.role = "Role must be 120 characters or fewer.";
   }
 
   if (values.kras.length === 0) {
-    errors.total = "Add at least one KRA task to this template.";
+    errors.total = "Select at least one KRA item for this template.";
   }
 
   const seenTitles = new Set();
@@ -86,7 +86,7 @@ export function validateTemplate(values, templates, editingId) {
 export function hasValidationErrors(errors) {
   return Boolean(
     errors.name ||
-      errors.department ||
+      errors.role ||
       errors.total ||
       Object.values(errors.kras).some(
         (kraErrors) => Object.keys(kraErrors).length > 0,

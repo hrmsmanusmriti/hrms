@@ -1,5 +1,11 @@
-﻿import { Outlet, NavLink } from "react-router-dom";
-import { BarChart3, ClipboardList, LayoutDashboard, UserCheck } from "lucide-react";
+import { Outlet, NavLink } from "react-router-dom";
+import {
+  BarChart3,
+  ClipboardList,
+  FileSpreadsheet,
+  LayoutDashboard,
+  UserCheck,
+} from "lucide-react";
 
 import styles from "./PerformanceLayout.module.css";
 
@@ -19,6 +25,11 @@ const NAV_ITEMS = [
     path: "/hr/performance/assignments",
     icon: UserCheck,
   },
+  {
+    label: "Appraisal Templates",
+    path: "/hr/performance/appraisal-templates",
+    icon: FileSpreadsheet,
+  },
 ];
 
 function PerformanceLayout() {
@@ -32,7 +43,7 @@ function PerformanceLayout() {
 
           <div className={styles.brandText}>
             <strong>HR Performance</strong>
-            <span>Employee performance suite</span>
+            <span>KRA & Appraisal templates</span>
           </div>
         </div>
 
@@ -58,9 +69,9 @@ function PerformanceLayout() {
         </nav>
 
         <div className={styles.tip}>
-          <strong>Getting started</strong>
+          <strong>Workflow</strong>
           <p>
-            Set up KRA templates first. They will be used for assignments and performance tracking.
+            1. Set KRA Templates & Assignments. 2. Configure Appraisal Templates. 3. Launch Cycles to generate Appraisals.
           </p>
         </div>
       </aside>
@@ -73,4 +84,3 @@ function PerformanceLayout() {
 }
 
 export default PerformanceLayout;
-

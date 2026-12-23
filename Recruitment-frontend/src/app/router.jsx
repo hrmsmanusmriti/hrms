@@ -24,6 +24,7 @@ import PerformanceLayout from "../features/performance/layouts/PerformanceLayout
 import PerformanceDashboard from "../features/performance/pages/PerformanceDashboard";
 import KraTemplates from "../features/performance/pages/KraTemplates";
 import KraAssignments from "../features/performance/pages/KraAssignments";
+import AppraisalTemplates from "../features/performance/pages/AppraisalTemplates";
 
 // Role Dashboard Pages
 import DepartmentManagerDashboard from "../features/dashboard/pages/DepartmentManagerDashboard";
@@ -140,6 +141,11 @@ function Router() {
                 path="assignments"
                 element={<KraAssignments />}
               />
+
+              <Route
+                path="appraisal-templates"
+                element={<AppraisalTemplates />}
+              />
             </Route>
 
           </Route>
@@ -160,6 +166,11 @@ function Router() {
               element={<DepartmentManagerDashboard />}
             />
 
+            <Route
+              path="/department-manager/kra-goals"
+              element={<KraAssignments />}
+            />
+
           </Route>
         </Route>
 
@@ -178,6 +189,11 @@ function Router() {
               element={<InterviewerDashboard />}
             />
 
+            <Route
+              path="/interviewer/kra-goals"
+              element={<KraAssignments />}
+            />
+
           </Route>
         </Route>
 
@@ -194,6 +210,11 @@ function Router() {
             <Route
               path="/employee/dashboard"
               element={<EmployeeDashboard />}
+            />
+
+            <Route
+              path="/employee/kra-goals"
+              element={<KraAssignments />}
             />
 
           </Route>

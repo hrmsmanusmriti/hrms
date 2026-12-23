@@ -16,14 +16,19 @@ import buttonStyles from "./Buttons.module.css";
 import Modal from "./Modal";
 import styles from "./TemplateDetailsModal.module.css";
 
-function TemplateDetailsModal({ template, onClose, onEdit }) {
+function TemplateDetailsModal({
+  template,
+  canEdit = false,
+  onClose,
+  onEdit,
+}) {
   const total = getTotalWeightage(template.kras);
   const isBalanced = total === TARGET_WEIGHTAGE;
 
   return (
     <Modal
       title={template.name}
-      subtitle={`${template.department} · ${template.kras.length} KRA task${
+      subtitle={`${template.role || template.designationTitle || template.department} · ${template.kras.length} KRA task${
         template.kras.length === 1 ? "" : "s"
       }`}
       icon={Layers}
@@ -39,14 +44,16 @@ function TemplateDetailsModal({ template, onClose, onEdit }) {
             Close
           </button>
 
-          <button
-            type="button"
-            className={`${buttonStyles.button} ${buttonStyles.primary}`}
-            onClick={() => onEdit(template)}
-          >
-            <Pencil size={15} />
-            Edit Template
-          </button>
+          {canEdit ? (
+            <button
+              type="button"
+              className={`${buttonStyles.button} ${buttonStyles.primary}`}
+              onClick={() => onEdit(template)}
+            >
+              <Pencil size={15} />
+              Edit Template
+            </button>
+          ) : null}
         </>
       }
     >
@@ -127,6 +134,11 @@ function TemplateDetailsModal({ template, onClose, onEdit }) {
                   <td className={styles.indexColumn}>{index + 1}</td>
                   <td>
                     <strong className={styles.kraTitle}>{kra.title}</strong>
+                    {kra.kpiMetric ? (
+                      <p className={styles.kraDescription}>
+                        <strong>KPI Metric:</strong> {kra.kpiMetric}
+                      </p>
+                    ) : null}
                     {kra.description ? (
                       <p className={styles.kraDescription}>{kra.description}</p>
                     ) : null}

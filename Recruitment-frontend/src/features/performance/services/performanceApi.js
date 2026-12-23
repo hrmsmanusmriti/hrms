@@ -1,90 +1,18 @@
-import axios from "axios";
-import baseURL from "../../../utils/apiClient";
-import { clearInternalSession } from "../../../redux/authSlice";
+import { http, getApiErrorMessage, buildParams } from "../../../utils/apiClient";
 
-const http = axios.create({
-  baseURL,
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
+export { getApiErrorMessage };
 
-http.interceptors.request.use((config) => {
-  const token = localStorage.getItem("accessToken");
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
-
-let refreshPromise = null;
-
-async function refreshAccessToken() {
-  const refreshToken = localStorage.getItem("refreshToken");
-  if (!refreshToken) {
-    throw new Error("Session expired. Please log in again.");
-  }
-
-  const { data } = await axios.post(`${baseURL}/auth/refresh`, {
-    refreshToken,
-  });
-
-  if (!data?.accessToken || !data?.refreshToken) {
-    throw new Error("Invalid token refresh response");
-  }
-
-  localStorage.setItem("accessToken", data.accessToken);
-  localStorage.setItem("refreshToken", data.refreshToken);
-  return data.accessToken;
+// Metadata & Dashboard
+export async function fetchRatingScales() {
+  const { data } = await http.get("/performance/rating-scales");
+  return Array.isArray(data) ? data : [];
 }
 
-http.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const originalRequest = error.config;
-    if (
-      error.response?.status === 401 &&
-      originalRequest &&
-      !originalRequest._retry
-    ) {
-      originalRequest._retry = true;
-      try {
-        if (!refreshPromise) {
-          refreshPromise = refreshAccessToken().finally(() => {
-            refreshPromise = null;
-          });
-        }
-        const newAccessToken = await refreshPromise;
-        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-        return http(originalRequest);
-      } catch (refreshError) {
-        clearInternalSession();
-        return Promise.reject(refreshError);
-      }
-    }
-    return Promise.reject(error);
-  },
-);
-
-export function getApiErrorMessage(error, fallback = "Something went wrong.") {
-  const msg = error?.response?.data?.message;
-  if (Array.isArray(msg)) return msg.join(", ");
-  if (typeof msg === "string" && msg.trim()) return msg;
-  if (typeof error?.message === "string" && error.message.trim()) {
-    return error.message;
-  }
-  return fallback;
+export async function fetchDepartmentsAndDesignations() {
+  const { data } = await http.get("/performance/departments-and-designations");
+  return data;
 }
 
-function buildParams(filters = {}) {
-  return Object.fromEntries(
-    Object.entries(filters).filter(
-      ([, value]) => value !== undefined && value !== null && value !== "",
-    ),
-  );
-}
-
-// Dashboard
 export async function fetchPerformanceDashboard() {
   const { data } = await http.get("/performance/dashboard");
   return data;
@@ -115,6 +43,34 @@ export async function updateKraTemplate(id, payload) {
 
 export async function deleteKraTemplate(id) {
   const { data } = await http.delete(`/performance/templates/${id}`);
+  return data;
+}
+
+// KRA Items Library
+export async function fetchKraItems(filters = {}) {
+  const { data } = await http.get("/performance/kra-items", {
+    params: buildParams(filters),
+  });
+  return Array.isArray(data) ? data : [];
+}
+
+export async function fetchKraItemById(id) {
+  const { data } = await http.get(`/performance/kra-items/${id}`);
+  return data;
+}
+
+export async function createKraItem(payload) {
+  const { data } = await http.post("/performance/kra-items", payload);
+  return data;
+}
+
+export async function updateKraItem(id, payload) {
+  const { data } = await http.patch(`/performance/kra-items/${id}`, payload);
+  return data;
+}
+
+export async function deleteKraItem(id) {
+  const { data } = await http.delete(`/performance/kra-items/${id}`);
   return data;
 }
 
@@ -157,6 +113,14 @@ export async function updateKraTaskProgress(assignmentId, taskId, payload) {
   return data;
 }
 
+export async function updateKraAssignmentTargets(assignmentId, payload) {
+  const { data } = await http.patch(
+    `/performance/assignments/${assignmentId}/targets`,
+    payload,
+  );
+  return data;
+}
+
 export async function updateKraAssignmentStatus(assignmentId, payload) {
   const { data } = await http.patch(
     `/performance/assignments/${assignmentId}/status`,
@@ -167,5 +131,101 @@ export async function updateKraAssignmentStatus(assignmentId, payload) {
 
 export async function deleteKraAssignment(assignmentId) {
   const { data } = await http.delete(`/performance/assignments/${assignmentId}`);
+  return data;
+}
+
+// Appraisal Templates
+export async function fetchAppraisalTemplates() {
+  const { data } = await http.get("/performance/appraisal-templates");
+  return Array.isArray(data) ? data : [];
+}
+
+export async function createAppraisalTemplate(payload) {
+  const { data } = await http.post("/performance/appraisal-templates", payload);
+  return data;
+}
+
+export async function updateAppraisalTemplate(id, payload) {
+  const { data } = await http.patch(
+    `/performance/appraisal-templates/${id}`,
+    payload,
+  );
+  return data;
+}
+
+export async function deleteAppraisalTemplate(id) {
+  const { data } = await http.delete(`/performance/appraisal-templates/${id}`);
+  return data;
+}
+
+// Appraisal Cycles
+export async function fetchAppraisalCycles(filters = {}) {
+  const { data } = await http.get("/performance/cycles", {
+    params: buildParams(filters),
+  });
+  return Array.isArray(data) ? data : [];
+}
+
+export async function createAppraisalCycle(payload) {
+  const { data } = await http.post("/performance/cycles", payload);
+  return data;
+}
+
+export async function launchAppraisalCycle(id, payload = {}) {
+  const { data } = await http.post(`/performance/cycles/${id}/launch`, payload);
+  return data;
+}
+
+export async function closeAppraisalCycle(id) {
+  const { data } = await http.patch(`/performance/cycles/${id}/close`);
+  return data;
+}
+
+// Employee Appraisals
+export async function fetchEmployeeAppraisals(filters = {}) {
+  const { data } = await http.get("/performance/appraisals", {
+    params: buildParams(filters),
+  });
+  return Array.isArray(data) ? data : [];
+}
+
+export async function fetchMyAppraisals() {
+  const { data } = await http.get("/performance/appraisals/my");
+  return Array.isArray(data) ? data : [];
+}
+
+export async function fetchAppraisalById(id) {
+  const { data } = await http.get(`/performance/appraisals/${id}`);
+  return data;
+}
+
+export async function submitSelfReview(id, payload) {
+  const { data } = await http.patch(
+    `/performance/appraisals/${id}/self-review`,
+    payload,
+  );
+  return data;
+}
+
+export async function submitManagerReview(id, payload) {
+  const { data } = await http.patch(
+    `/performance/appraisals/${id}/manager-review`,
+    payload,
+  );
+  return data;
+}
+
+export async function hrApproveAppraisal(id, payload) {
+  const { data } = await http.patch(
+    `/performance/appraisals/${id}/hr-approve`,
+    payload,
+  );
+  return data;
+}
+
+export async function acknowledgeAppraisal(id) {
+  const { data } = await http.patch(
+    `/performance/appraisals/${id}/acknowledge`,
+  );
   return data;
 }

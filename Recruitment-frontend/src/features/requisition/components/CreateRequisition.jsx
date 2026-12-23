@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import modal from "../../job-opening/components/CreateJobOpening.module.css";
 import { createRequisition } from "../../job-opening/services/jobOpeningApi";
+import { getApiErrorMessage } from "../../../utils/apiClient";
 
 // Get today's date in YYYY-MM-DD format
 const todayIso = () => {
@@ -75,7 +76,7 @@ function CreateRequisition({
       minExperienceYears: optionalNumber(
         form.minExperienceYears
       ),
-      maxExperienceYears: Number(form.maxExperienceYears),
+      maxExperienceYears: optionalNumber(form.maxExperienceYears),
 
       budgetMinCtc: Number(form.budgetMinCtc),
       budgetMaxCtc: Number(form.budgetMaxCtc),
@@ -90,12 +91,7 @@ function CreateRequisition({
       const created = await createRequisition(payload);
       onCreated?.(created);
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          err.response?.data?.error ||
-          err.message ||
-          "Unable to create requisition"
-      );
+      setError(getApiErrorMessage(err, "Unable to create requisition"));
     } finally {
       setSaving(false);
     }

@@ -42,6 +42,9 @@
 /* Header */
 
 .header {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -90,11 +93,15 @@
 }
 
 .closeButton {
+  position: relative;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 34px;
   height: 34px;
+  padding: 0;
+  line-height: 0;
   flex-shrink: 0;
   border: 1px solid #e0e7f0;
   border-radius: 9px;
@@ -104,6 +111,12 @@
   transition:
     background 0.18s ease,
     color 0.18s ease;
+}
+
+.closeButton svg {
+  display: block;
+  flex-shrink: 0;
+  pointer-events: none;
 }
 
 .closeButton:hover {
@@ -123,6 +136,9 @@
 /* Footer */
 
 .footer {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: flex-end;

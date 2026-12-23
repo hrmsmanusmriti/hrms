@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   BarChart3,
-  CheckCircle2,
   ClipboardList,
+  FileSpreadsheet,
   Layers,
   TrendingUp,
   UserCheck,
@@ -42,6 +42,17 @@ const EMPTY_DASHBOARD = {
     cancelled: 0,
     averageProgress: 0,
   },
+  appraisalStats: {
+    appraisalTemplatesCount: 0,
+    activeCyclesCount: 0,
+    totalAppraisals: 0,
+    pendingSelf: 0,
+    selfSubmitted: 0,
+    managerReviewed: 0,
+    hrApproved: 0,
+    completed: 0,
+    avgFinalScore: null,
+  },
   recentTemplates: [],
   recentAssignments: [],
 };
@@ -62,6 +73,8 @@ function PerformanceDashboard() {
             stats: data.stats || EMPTY_DASHBOARD.stats,
             assignmentStats:
               data.assignmentStats || EMPTY_DASHBOARD.assignmentStats,
+            appraisalStats:
+              data.appraisalStats || EMPTY_DASHBOARD.appraisalStats,
             recentTemplates: Array.isArray(data.recentTemplates)
               ? data.recentTemplates
               : [],
@@ -90,8 +103,13 @@ function PerformanceDashboard() {
     };
   }, []);
 
-  const { stats, assignmentStats, recentTemplates, recentAssignments } =
-    dashboard;
+  const {
+    stats,
+    assignmentStats,
+    appraisalStats,
+    recentTemplates,
+    recentAssignments,
+  } = dashboard;
 
   const activeAssignmentsCount =
     (assignmentStats.assigned || 0) +
@@ -147,24 +165,22 @@ function PerformanceDashboard() {
             <span className={styles.statMeta}>
               {loading
                 ? "Loading..."
-                : `${stats.predefined} predefined · ${stats.custom} custom`}
+                : `${stats.predefined} predefined · ${stats.custom} custom · ${stats.departments} roles`}
             </span>
           </div>
         </article>
 
         <article className={styles.statCard}>
           <span className={`${styles.statIcon} ${styles.teal}`}>
-            <CheckCircle2 size={18} />
+            <FileSpreadsheet size={18} />
           </span>
           <div>
-            <span className={styles.statLabel}>Balanced (100%)</span>
+            <span className={styles.statLabel}>Appraisal templates</span>
             <strong className={styles.statValue}>
-              {loading ? "—" : stats.balanced}
+              {loading ? "—" : appraisalStats.appraisalTemplatesCount}
             </strong>
             <span className={styles.statMeta}>
-              {loading
-                ? "Loading..."
-                : `${stats.departments} departments covered`}
+              {loading ? "Loading..." : "Configured review rules"}
             </span>
           </div>
         </article>
@@ -219,7 +235,7 @@ function PerformanceDashboard() {
             <thead>
               <tr>
                 <th>Template</th>
-                <th>Department</th>
+                <th>Role</th>
                 <th>KRAs</th>
                 <th>Total Weightage</th>
                 <th>Type</th>
@@ -255,7 +271,12 @@ function PerformanceDashboard() {
                           </div>
                         ) : null}
                       </td>
-                      <td>{template.department || "-"}</td>
+                      <td>
+                        {template.role ||
+                          template.designationTitle ||
+                          template.department ||
+                          "-"}
+                      </td>
                       <td>{template.kras?.length || 0}</td>
                       <td>
                         <span

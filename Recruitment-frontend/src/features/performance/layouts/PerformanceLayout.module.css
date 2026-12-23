@@ -147,7 +147,7 @@
 .content {
   flex: 1;
   min-width: 0;
-  padding: 26px 28px 44px;
+  padding: 0;
 }
 
 @media (max-width: 900px) {
@@ -200,7 +200,7 @@
   }
 
   .content {
-    padding: 20px 16px 32px;
+    padding: 0;
   }
 }
 
@@ -210,6 +210,6 @@
   }
 
   .content {
-    padding: 16px 12px 28px;
+    padding: 0;
   }
 }

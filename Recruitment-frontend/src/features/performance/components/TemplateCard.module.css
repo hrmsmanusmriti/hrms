@@ -1,6 +1,7 @@
 .card {
   display: flex;
   flex-direction: column;
+  height: 100%;
   padding: 18px;
   background: #ffffff;
   border: 1px solid #e6edf7;
@@ -170,7 +171,7 @@
   display: flex;
   flex-direction: column;
   gap: 7px;
-  margin: 0 0 4px;
+  margin: 0 0 14px;
   padding: 0;
   list-style: none;
 }
@@ -216,7 +217,7 @@
 }
 
 .more {
-  margin: 8px 0 0;
+  margin: 8px 0 14px;
   color: #3285e9;
   font-size: 11.5px;
   font-weight: 600;
@@ -228,7 +229,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 16px;
+  margin-top: auto;
   padding-top: 14px;
   border-top: 1px solid #edf1f7;
 }

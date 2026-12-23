@@ -1,47 +1,23 @@
 
-import apiClient from "../../../utils/apiClient";
-
-// Remove empty filters before sending API requests
-const buildParams = (filters = {}) => {
-  return Object.fromEntries(
-    Object.entries(filters).filter(
-      ([, value]) =>
-        value !== undefined &&
-        value !== null &&
-        value !== ""
-    )
-  );
-};
+import { http, buildParams } from "../../../utils/apiClient";
 
 // ===============================
 // JOB OPENING APIs
 // ===============================
 
-// Get all job openings
 export const fetchJobOpenings = async (filters = {}) => {
   const params = buildParams(filters);
-
-  const { data } = await apiClient.get("/jobs", {
-    params,
-  });
-
+  const { data } = await http.get("/jobs", { params });
   return Array.isArray(data) ? data : [];
 };
 
-// Create a job opening
 export const createJobOpening = async (payload) => {
-  const { data } = await apiClient.post("/jobs", payload);
-
+  const { data } = await http.post("/jobs", payload);
   return data;
 };
 
-// Update job opening status
 export const updateJobOpeningStatus = async (id, body) => {
-  const { data } = await apiClient.patch(
-    `/jobs/${id}/status`,
-    body
-  );
-
+  const { data } = await http.patch(`/jobs/${id}/status`, body);
   return data;
 };
 
@@ -49,33 +25,23 @@ export const updateJobOpeningStatus = async (id, body) => {
 // REQUISITION APIs
 // ===============================
 
-// Get all requisitions
 export const fetchRequisitions = async (filters = {}) => {
   const params = buildParams(filters);
-
-  const { data } = await apiClient.get("/requisitions", {
-    params,
-  });
-
+  const { data } = await http.get("/requisitions", { params });
   return Array.isArray(data) ? data : [];
 };
 
-// Create a requisition
 export const createRequisition = async (payload) => {
-  const { data } = await apiClient.post(
-    "/requisitions",
-    payload
-  );
-
+  const { data } = await http.post("/requisitions", payload);
   return data;
 };
 
-// Approve or decline a requisition
-export const reviewRequisition = async (id, body) => {
-  const { data } = await apiClient.patch(
-    `/requisitions/${id}/review`,
-    body
-  );
+export const hrReviewRequisition = async (id, body) => {
+  const { data } = await http.patch(`/requisitions/${id}/hr-review`, body);
+  return data;
+};
 
+export const adminDecisionRequisition = async (id, body) => {
+  const { data } = await http.patch(`/requisitions/${id}/admin-decision`, body);
   return data;
 };

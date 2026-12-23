@@ -8,21 +8,26 @@ import table from "../../job-opening/components/JobOpeningTable.module.css";
 import CreateRequisition from "../components/CreateRequisition";
 
 import {
+  adminDecisionRequisition,
   fetchRequisitions,
-  reviewRequisition,
+  hrReviewRequisition,
 } from "../../job-opening/services/jobOpeningApi";
+import { getApiErrorMessage } from "../../../utils/apiClient";
 
 import { formatDate, formatLabel } from "../../job-opening/jobUtils";
 
 const STATUS_CLASS = {
   PENDING_HR_APPROVAL: "draft",
+  PENDING_ADMIN_APPROVAL: "draft",
   APPROVED: "active",
-  DECLINED: "pending",
+  DECLINED: "closed",
 };
 
 function RequisitionDashboard() {
   const user = useSelector((state) => state.auth.user);
   const isHrAdmin = user?.roleCode === "HR_ADMIN";
+  const isAdmin = user?.roleCode === "ADMIN";
+  const canReviewAny = isHrAdmin || isAdmin;
 
   const [requisitions, setRequisitions] = useState([]);
 
@@ -54,12 +59,7 @@ function RequisitionDashboard() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(
-            err.response?.data?.message ||
-              err.response?.data?.error ||
-              err.message ||
-              "Unable to load requisitions"
-          );
+          setError(getApiErrorMessage(err, "Unable to load requisitions"));
         }
       })
       .finally(() => {
@@ -95,10 +95,10 @@ function RequisitionDashboard() {
   };
 
   // =====================================================
-  // APPROVE / DECLINE REQUISITION
+  // HR REVIEW / ADMIN DECISION
   // =====================================================
 
-  const handleReview = async (req, decision) => {
+  const handleReview = async (req, stage, decision) => {
     const body = { decision };
 
     if (decision === "DECLINED") {
@@ -116,20 +116,19 @@ function RequisitionDashboard() {
     setNotice("");
 
     try {
-      await reviewRequisition(req.id, body);
+      if (stage === "HR") {
+        await hrReviewRequisition(req.id, body);
+      } else {
+        await adminDecisionRequisition(req.id, body);
+      }
 
       setNotice(
-        `${req.requisition_code} ${decision.toLowerCase()}.`
+        `${req.requisition_code} ${formatLabel(decision).toLowerCase()}.`
       );
 
       load();
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          err.response?.data?.error ||
-          err.message ||
-          "Unable to review requisition"
-      );
+      setError(getApiErrorMessage(err, "Unable to review requisition"));
     } finally {
       setBusyId(null);
     }
@@ -194,6 +193,10 @@ function RequisitionDashboard() {
                 Pending HR Approval
               </option>
 
+              <option value="PENDING_ADMIN_APPROVAL">
+                Pending Admin Approval
+              </option>
+
               <option value="APPROVED">
                 Approved
               </option>
@@ -232,14 +235,14 @@ function RequisitionDashboard() {
                 <th>Requested By</th>
                 <th>Status</th>
 
-                {isHrAdmin && <th>Actions</th>}
+                {canReviewAny && <th>Actions</th>}
               </tr>
             </thead>
 
             <tbody>
               {loading && (
                 <tr>
-                  <td colSpan={10}>
+                  <td colSpan={canReviewAny ? 10 : 9}>
                     Loading requisitions...
                   </td>
                 </tr>
@@ -247,7 +250,7 @@ function RequisitionDashboard() {
 
               {!loading && requisitions.length === 0 && (
                 <tr>
-                  <td colSpan={10}>
+                  <td colSpan={canReviewAny ? 10 : 9}>
                     No requisitions found.
                   </td>
                 </tr>
@@ -279,9 +282,9 @@ function RequisitionDashboard() {
                       </span>
                     </td>
 
-                    {isHrAdmin && (
+                    {canReviewAny && (
                       <td>
-                        {r.status === "PENDING_HR_APPROVAL" ? (
+                        {isHrAdmin && r.status === "PENDING_HR_APPROVAL" ? (
                           <div
                             style={{
                               display: "flex",
@@ -297,7 +300,44 @@ function RequisitionDashboard() {
                               }}
                               disabled={busyId === r.id}
                               onClick={() =>
-                                handleReview(r, "APPROVED")
+                                handleReview(r, "HR", "FORWARD_TO_ADMIN")
+                              }
+                            >
+                              Forward to Admin
+                            </button>
+
+                            <button
+                              type="button"
+                              className={`${table.status} ${table.closed}`}
+                              style={{
+                                border: 0,
+                                cursor: "pointer",
+                              }}
+                              disabled={busyId === r.id}
+                              onClick={() =>
+                                handleReview(r, "HR", "DECLINED")
+                              }
+                            >
+                              Decline
+                            </button>
+                          </div>
+                        ) : isAdmin && r.status === "PENDING_ADMIN_APPROVAL" ? (
+                          <div
+                            style={{
+                              display: "flex",
+                              gap: 6,
+                            }}
+                          >
+                            <button
+                              type="button"
+                              className={`${table.status} ${table.active}`}
+                              style={{
+                                border: 0,
+                                cursor: "pointer",
+                              }}
+                              disabled={busyId === r.id}
+                              onClick={() =>
+                                handleReview(r, "ADMIN", "APPROVED")
                               }
                             >
                               Approve
@@ -305,14 +345,14 @@ function RequisitionDashboard() {
 
                             <button
                               type="button"
-                              className={`${table.status} ${table.pending}`}
+                              className={`${table.status} ${table.closed}`}
                               style={{
                                 border: 0,
                                 cursor: "pointer",
                               }}
                               disabled={busyId === r.id}
                               onClick={() =>
-                                handleReview(r, "DECLINED")
+                                handleReview(r, "ADMIN", "DECLINED")
                               }
                             >
                               Decline
@@ -320,9 +360,11 @@ function RequisitionDashboard() {
                           </div>
                         ) : (
                           <span style={{ color: "#8592a6" }}>
-                            {r.reviewed_by_name
-                              ? `by ${r.reviewed_by_name}`
-                              : "-"}
+                            {r.approved_by_name
+                              ? `Approved by ${r.approved_by_name}`
+                              : r.reviewed_by_name
+                                ? `HR: ${r.reviewed_by_name}`
+                                : "-"}
                           </span>
                         )}
                       </td>

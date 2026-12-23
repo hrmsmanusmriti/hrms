@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
 import {
+  Check,
   CircleAlert,
   Info,
   Pencil,
   Plus,
   Save,
+  Search,
   Trash2,
 } from "lucide-react";
 
@@ -23,54 +25,58 @@ import buttonStyles from "./Buttons.module.css";
 import Modal from "./Modal";
 import styles from "./TemplateFormModal.module.css";
 
-const DEPARTMENT_SUGGESTIONS = [
-  "Engineering",
-  "Management",
-  "Human Resources",
-  "General",
-  "Sales",
-  "Marketing",
-  "Finance",
-  "Operations",
-  "Customer Support",
-];
-
-function blankKra() {
-  return {
-    id: createId("kra"),
-    title: "",
-    description: "",
-    weightage: "",
-  };
-}
-
-function toFormValues(template) {
+function toFormValues(template, kraItems = []) {
   if (!template) {
     return {
       name: "",
-      department: "",
+      role: "",
+      status: "ACTIVE",
       description: "",
-      kras: [blankKra()],
+      kras: [],
     };
   }
 
   return {
     name: template.name,
-    department: template.department,
+    role: template.role || template.designationTitle || template.department || "",
+    status: template.status || "ACTIVE",
     description: template.description || "",
-    kras:
-      template.kras.length > 0
-        ? template.kras.map((kra) => ({
-            ...kra,
-            weightage: String(kra.weightage),
-          }))
-        : [blankKra()],
+    kras: template.kras.map((kra) => {
+      const matchedLib =
+        kraItems.find((item) => item.id === kra.kraItemId) ||
+        kraItems.find(
+          (item) =>
+            item.title.trim().toLowerCase() ===
+            String(kra.title || "").trim().toLowerCase(),
+        );
+
+      return {
+        id: kra.id || createId("kra"),
+        kraItemId: kra.kraItemId || matchedLib?.id || null,
+        itemCode: kra.itemCode || matchedLib?.itemCode || "",
+        title: kra.title,
+        description: kra.description || "",
+        kpiMetric: kra.kpiMetric || "",
+        role: matchedLib?.role || matchedLib?.department || "",
+        weightage: String(kra.weightage),
+      };
+    }),
   };
 }
 
-function TemplateFormModal({ template, templates, onClose, onSave }) {
+function TemplateFormModal({
+  template,
+  templates,
+  kraItems = [],
+  designations = [],
+  onGoToKraItems,
+  onClose,
+  onSave,
+}) {
   const isEdit = Boolean(template);
-  const [values, setValues] = useState(() => toFormValues(template));
+  const [values, setValues] = useState(() => toFormValues(template, kraItems));
+  const [itemSearch, setItemSearch] = useState("");
+  const [itemRoleFilter, setItemRoleFilter] = useState("all");
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -84,6 +90,56 @@ function TemplateFormModal({ template, templates, onClose, onSave }) {
     [values, templates, template],
   );
 
+  const activeLibraryItems = useMemo(
+    () => kraItems.filter((item) => item.status !== "ARCHIVED"),
+    [kraItems],
+  );
+
+  const roleOptions = useMemo(() => {
+    const names = new Set(["All Roles"]);
+    designations.forEach((d) => {
+      const title = String(d?.title || "").trim();
+      if (title) names.add(title);
+    });
+    templates.forEach((t) => {
+      const role = String(t?.role || t?.designationTitle || t?.department || "").trim();
+      if (role) names.add(role);
+    });
+    if (template?.role) names.add(String(template.role).trim());
+
+    const sortedSpecific = [...names]
+      .filter((r) => r !== "All Roles")
+      .sort((a, b) => a.localeCompare(b));
+    return ["All Roles", ...sortedSpecific];
+  }, [designations, templates, template]);
+
+  const libraryRoles = useMemo(() => {
+    const roles = new Set(
+      activeLibraryItems
+        .map((i) => i.role || i.designationTitle || i.department)
+        .filter(Boolean),
+    );
+    return [...roles].sort((a, b) => a.localeCompare(b));
+  }, [activeLibraryItems]);
+
+  const filteredLibraryItems = useMemo(() => {
+    const q = itemSearch.trim().toLowerCase();
+    return activeLibraryItems.filter((item) => {
+      const itemRole = item.role || item.designationTitle || item.department;
+      if (itemRoleFilter !== "all" && itemRole !== itemRoleFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return [item.title, itemRole, item.kpiMetric, item.description]
+        .some((v) => String(v || "").toLowerCase().includes(q));
+    });
+  }, [activeLibraryItems, itemSearch, itemRoleFilter]);
+
+  const selectedLibraryIds = useMemo(
+    () => new Set(values.kras.map((k) => k.kraItemId).filter(Boolean)),
+    [values.kras],
+  );
+
   const showError = submitted;
   const formHasErrors = hasValidationErrors(errors);
 
@@ -91,20 +147,55 @@ function TemplateFormModal({ template, templates, onClose, onSave }) {
     setValues((previous) => ({ ...previous, [key]: value }));
   };
 
-  const updateKra = (kraId, key, value) => {
+  const updateKraWeight = (kraId, weightage) => {
     setValues((previous) => ({
       ...previous,
       kras: previous.kras.map((kra) =>
-        kra.id === kraId ? { ...kra, [key]: value } : kra,
+        kra.id === kraId ? { ...kra, weightage } : kra,
       ),
     }));
   };
 
-  const addKra = () => {
-    setValues((previous) => ({
-      ...previous,
-      kras: [...previous.kras, blankKra()],
-    }));
+  const toggleLibraryItem = (libItem) => {
+    setValues((previous) => {
+      const exists = previous.kras.some(
+        (k) =>
+          k.kraItemId === libItem.id ||
+          k.title.trim().toLowerCase() === libItem.title.trim().toLowerCase(),
+      );
+
+      if (exists) {
+        return {
+          ...previous,
+          kras: previous.kras.filter(
+            (k) =>
+              k.kraItemId !== libItem.id &&
+              k.title.trim().toLowerCase() !== libItem.title.trim().toLowerCase(),
+          ),
+        };
+      }
+
+      return {
+        ...previous,
+        kras: [
+          ...previous.kras,
+          {
+            id: `lib_${libItem.id}`,
+            kraItemId: libItem.id,
+            itemCode: libItem.itemCode,
+            title: libItem.title,
+            description: libItem.description || "",
+            kpiMetric: libItem.kpiMetric || "",
+            role: libItem.role || libItem.department || "",
+            weightage:
+              libItem.defaultWeightage !== null &&
+              libItem.defaultWeightage !== undefined
+                ? String(libItem.defaultWeightage)
+                : "",
+          },
+        ],
+      };
+    });
   };
 
   const removeKra = (kraId) => {
@@ -121,18 +212,33 @@ function TemplateFormModal({ template, templates, onClose, onSave }) {
 
     if (formHasErrors) return;
 
+    const selectedRole = values.role.trim();
+    const matchedDesignation = designations.find(
+      (d) => d.title.trim().toLowerCase() === selectedRole.toLowerCase(),
+    );
+
     setSaving(true);
     try {
       await onSave({
         name: values.name.trim(),
-        department: values.department.trim(),
+        role: selectedRole,
+        designationId: matchedDesignation ? Number(matchedDesignation.id) : null,
+        status: values.status || "ACTIVE",
         description: values.description.trim(),
-        kras: values.kras.map((kra) => ({
-          itemCode: kra.itemCode,
-          title: kra.title.trim(),
-          description: kra.description.trim(),
-          weightage: roundWeightage(kra.weightage),
-        })),
+        kras: values.kras.map((kra) =>
+          kra.kraItemId
+            ? {
+                kraItemId: kra.kraItemId,
+                weightage: roundWeightage(kra.weightage),
+              }
+            : {
+                itemCode: kra.itemCode,
+                title: kra.title.trim(),
+                description: (kra.description || "").trim(),
+                kpiMetric: (kra.kpiMetric || "").trim(),
+                weightage: roundWeightage(kra.weightage),
+              },
+        ),
       });
     } catch (err) {
       setSaveError(err?.message || "Unable to save template.");
@@ -150,7 +256,7 @@ function TemplateFormModal({ template, templates, onClose, onSave }) {
   return (
     <Modal
       title={isEdit ? "Edit KRA Template" : "Create KRA Template"}
-      subtitle="Define the KRA tasks and weightages. The total must equal exactly 100%."
+      subtitle="Select created KRA items and allocate template weightages totaling 100%."
       icon={isEdit ? Pencil : Plus}
       size="large"
       onClose={onClose}
@@ -182,8 +288,8 @@ function TemplateFormModal({ template, templates, onClose, onSave }) {
           <div className={styles.infoNote}>
             <Info size={16} />
             <span>
-              This is a predefined template. You can edit its KRAs and
-              weightages, but it cannot be deleted.
+              This is a predefined template. You can adjust selected KRA items
+              and weightages, but it cannot be deleted.
             </span>
           </div>
         ) : null}
@@ -204,8 +310,8 @@ function TemplateFormModal({ template, templates, onClose, onSave }) {
             <div>
               <strong>Please fix the highlighted fields.</strong>
               <p>
-                Template name, department and each KRA need valid values, and
-                the total weightage must be exactly 100%.
+                Template name and role are required, at least one KRA item must
+                be selected, and weightages must add up to 100%.
               </p>
             </div>
           </div>
@@ -232,27 +338,37 @@ function TemplateFormModal({ template, templates, onClose, onSave }) {
           </div>
 
           <div className={styles.field}>
-            <label htmlFor="template-department">
-              Department <span className={styles.required}>*</span>
+            <label htmlFor="template-role">
+              Role <span className={styles.required}>*</span>
             </label>
-            <input
-              id="template-department"
-              type="text"
-              list="kra-department-options"
-              value={values.department}
-              onChange={(event) => updateValue("department", event.target.value)}
-              placeholder="e.g. Engineering"
-              maxLength={60}
-              aria-invalid={Boolean(showError && errors.department)}
-            />
-            <datalist id="kra-department-options">
-              {DEPARTMENT_SUGGESTIONS.map((department) => (
-                <option key={department} value={department} />
+            <select
+              id="template-role"
+              value={values.role}
+              onChange={(event) => updateValue("role", event.target.value)}
+              aria-invalid={Boolean(showError && errors.role)}
+            >
+              <option value="">Select role...</option>
+              {roleOptions.map((role) => (
+                <option key={role} value={role}>
+                  {role}
+                </option>
               ))}
-            </datalist>
-            {showError && errors.department ? (
-              <span className={styles.errorText}>{errors.department}</span>
+            </select>
+            {showError && errors.role ? (
+              <span className={styles.errorText}>{errors.role}</span>
             ) : null}
+          </div>
+
+          <div className={styles.field}>
+            <label htmlFor="template-status">Status</label>
+            <select
+              id="template-status"
+              value={values.status}
+              onChange={(event) => updateValue("status", event.target.value)}
+            >
+              <option value="ACTIVE">Active (Ready for use)</option>
+              <option value="ARCHIVED">Archived</option>
+            </select>
           </div>
 
           <div className={`${styles.field} ${styles.fullWidth}`}>
@@ -275,21 +391,107 @@ function TemplateFormModal({ template, templates, onClose, onSave }) {
         <div className={styles.kraSection}>
           <div className={styles.kraSectionHeader}>
             <div>
-              <h3>KRA tasks</h3>
+              <h3>Select KRA items from library</h3>
               <p>
-                {values.kras.length} task{values.kras.length === 1 ? "" : "s"}{" "}
-                in this template
+                {values.kras.length} KRA item
+                {values.kras.length === 1 ? "" : "s"} selected
               </p>
             </div>
 
-            <button
-              type="button"
-              className={`${buttonStyles.button} ${buttonStyles.secondary} ${styles.addButton}`}
-              onClick={addKra}
-            >
-              <Plus size={15} />
-              Add KRA
-            </button>
+            {onGoToKraItems ? (
+              <button
+                type="button"
+                className={`${buttonStyles.button} ${buttonStyles.secondary} ${styles.addButton}`}
+                onClick={onGoToKraItems}
+              >
+                <Plus size={15} />
+                Create KRA Item
+              </button>
+            ) : null}
+          </div>
+
+          <div className={styles.libraryPickerCard}>
+            <div className={styles.libraryToolbar}>
+              <div className={styles.librarySearch}>
+                <Search size={14} />
+                <input
+                  type="search"
+                  value={itemSearch}
+                  onChange={(e) => setItemSearch(e.target.value)}
+                  placeholder="Search created KRA items by title or KPI..."
+                  aria-label="Search created KRA items"
+                />
+              </div>
+
+              <select
+                className={styles.libraryFilterSelect}
+                value={itemRoleFilter}
+                onChange={(e) => setItemRoleFilter(e.target.value)}
+                aria-label="Filter KRA items by role"
+              >
+                <option value="all">All roles</option>
+                {libraryRoles.map((role) => (
+                  <option key={role} value={role}>
+                    {role}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {filteredLibraryItems.length === 0 ? (
+              <div className={styles.libraryEmpty}>
+                {activeLibraryItems.length === 0
+                  ? "No KRA items created yet. Create KRA items in the KRA Items Library first."
+                  : "No KRA items match your filter."}
+              </div>
+            ) : (
+              <div className={styles.libraryList}>
+                {filteredLibraryItems.map((item) => {
+                  const isSelected =
+                    selectedLibraryIds.has(item.id) ||
+                    values.kras.some(
+                      (k) =>
+                        k.title.trim().toLowerCase() ===
+                        item.title.trim().toLowerCase(),
+                    );
+                  return (
+                    <label
+                      key={item.id}
+                      className={`${styles.libraryOption} ${
+                        isSelected ? styles.libraryOptionSelected : ""
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleLibraryItem(item)}
+                      />
+                      <div className={styles.libraryOptionBody}>
+                        <div className={styles.libraryOptionTop}>
+                          <strong>{item.title}</strong>
+                          <span className={styles.deptTag}>
+                            {item.role || item.department}
+                          </span>
+                          {item.defaultWeightage ? (
+                            <span className={styles.weightTag}>
+                              Default {formatWeightage(item.defaultWeightage)}
+                            </span>
+                          ) : null}
+                        </div>
+                        {item.kpiMetric ? (
+                          <span className={styles.libraryMeta}>
+                            KPI: {item.kpiMetric}
+                          </span>
+                        ) : null}
+                      </div>
+                      {isSelected ? (
+                        <Check size={15} className={styles.selectedTick} />
+                      ) : null}
+                    </label>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <div
@@ -327,99 +529,74 @@ function TemplateFormModal({ template, templates, onClose, onSave }) {
             ) : null}
           </div>
 
-          <div className={styles.kraList}>
-            {values.kras.map((kra, index) => {
-              const kraErrors = errors.kras[kra.id] || {};
-              const titleError = showError ? kraErrors.title : "";
-              const weightageError = showError ? kraErrors.weightage : "";
+          {values.kras.length === 0 ? (
+            <div className={styles.selectedEmpty}>
+              Select one or more KRA items from the library above and set their
+              weightages to total 100%.
+            </div>
+          ) : (
+            <div className={styles.kraList}>
+              {values.kras.map((kra, index) => {
+                const kraErrors = errors.kras[kra.id] || {};
+                const weightageError = showError ? kraErrors.weightage : "";
 
-              return (
-                <div className={styles.kraRow} key={kra.id}>
-                  <div className={styles.kraIndex}>{index + 1}</div>
+                return (
+                  <div className={styles.kraRow} key={kra.id}>
+                    <div className={styles.kraIndex}>{index + 1}</div>
 
-                  <div className={styles.kraFields}>
-                    <div className={styles.kraTopRow}>
-                      <div className={`${styles.field} ${styles.kraTitleField}`}>
-                        <label htmlFor={`kra-title-${kra.id}`}>
-                          KRA / Task <span className={styles.required}>*</span>
-                        </label>
-                        <input
-                          id={`kra-title-${kra.id}`}
-                          type="text"
-                          value={kra.title}
-                          onChange={(event) =>
-                            updateKra(kra.id, "title", event.target.value)
-                          }
-                          placeholder="e.g. Feature Development"
-                          maxLength={100}
-                          aria-invalid={Boolean(titleError)}
-                        />
-                        {titleError ? (
-                          <span className={styles.errorText}>{titleError}</span>
-                        ) : null}
-                      </div>
-
-                      <div className={`${styles.field} ${styles.weightField}`}>
-                        <label htmlFor={`kra-weight-${kra.id}`}>
-                          Weightage %
-                        </label>
-                        <input
-                          id={`kra-weight-${kra.id}`}
-                          type="number"
-                          min="0"
-                          max="100"
-                          step="0.01"
-                          inputMode="decimal"
-                          value={kra.weightage}
-                          onChange={(event) =>
-                            updateKra(kra.id, "weightage", event.target.value)
-                          }
-                          placeholder="0"
-                          aria-invalid={Boolean(weightageError)}
-                        />
-                        {weightageError ? (
-                          <span className={styles.errorText}>
-                            {weightageError}
-                          </span>
-                        ) : null}
-                      </div>
-
-                      <button
-                        type="button"
-                        className={`${buttonStyles.button} ${buttonStyles.danger} ${buttonStyles.iconOnly} ${styles.removeButton}`}
-                        onClick={() => removeKra(kra.id)}
-                        disabled={values.kras.length === 1}
-                        title={
-                          values.kras.length === 1
-                            ? "A template needs at least one KRA"
-                            : "Delete this KRA"
-                        }
-                        aria-label={`Delete KRA ${index + 1}`}
-                      >
-                        <Trash2 size={15} />
-                      </button>
+                    <div className={styles.selectedInfo}>
+                      <strong className={styles.selectedTitle}>
+                        {kra.title}
+                      </strong>
+                      {kra.kpiMetric ? (
+                        <p className={styles.selectedMeta}>
+                          <strong>KPI:</strong> {kra.kpiMetric}
+                        </p>
+                      ) : null}
+                      {kra.description ? (
+                        <p className={styles.selectedMeta}>{kra.description}</p>
+                      ) : null}
                     </div>
 
-                    <div className={styles.field}>
-                      <label htmlFor={`kra-description-${kra.id}`}>
-                        Description
+                    <div className={`${styles.field} ${styles.weightField}`}>
+                      <label htmlFor={`kra-weight-${kra.id}`}>
+                        Weightage %
                       </label>
                       <input
-                        id={`kra-description-${kra.id}`}
-                        type="text"
-                        value={kra.description}
+                        id={`kra-weight-${kra.id}`}
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="0.01"
+                        inputMode="decimal"
+                        value={kra.weightage}
                         onChange={(event) =>
-                          updateKra(kra.id, "description", event.target.value)
+                          updateKraWeight(kra.id, event.target.value)
                         }
-                        placeholder="What does good performance look like for this KRA?"
-                        maxLength={240}
+                        placeholder="0"
+                        aria-invalid={Boolean(weightageError)}
                       />
+                      {weightageError ? (
+                        <span className={styles.errorText}>
+                          {weightageError}
+                        </span>
+                      ) : null}
                     </div>
+
+                    <button
+                      type="button"
+                      className={`${buttonStyles.button} ${buttonStyles.danger} ${buttonStyles.iconOnly} ${styles.removeButton}`}
+                      onClick={() => removeKra(kra.id)}
+                      title="Remove from template"
+                      aria-label={`Remove ${kra.title}`}
+                    >
+                      <Trash2 size={15} />
+                    </button>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </form>
     </Modal>

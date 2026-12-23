@@ -1,0 +1,151 @@
+.infoNote,
+.errorSummary {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.55;
+  margin-bottom: 16px;
+}
+
+.infoNote {
+  background: #f2f6ff;
+  border: 1px solid #dfe9fb;
+  color: #3c5a8f;
+}
+
+.infoNote svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: #3285e9;
+}
+
+.errorSummary {
+  background: #fff5f5;
+  border: 1px solid #f5d4d4;
+  color: #b03a3a;
+}
+
+.errorSummary svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.errorSummary strong {
+  display: block;
+  font-size: 12.5px;
+  margin-bottom: 2px;
+}
+
+.errorSummary p {
+  margin: 0;
+  color: #b85454;
+  font-size: 11.5px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field label {
+  color: #344256;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.required {
+  color: #d64545;
+}
+
+.optional {
+  color: #9aa8bc;
+  font-weight: 400;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 37px;
+  padding: 8px 11px;
+  border: 1px solid #d7e0ea;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #1f2a3a;
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.4;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.field input::placeholder,
+.field textarea::placeholder {
+  color: #a9b5c6;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: none;
+  border-color: #4f7df3;
+  box-shadow: 0 0 0 3px rgba(79, 125, 243, 0.12);
+}
+
+.field input[aria-invalid="true"],
+.field select[aria-invalid="true"] {
+  border-color: #e08a8a;
+  background: #fffafa;
+}
+
+.field textarea {
+  resize: vertical;
+  min-height: 68px;
+}
+
+.fullWidth {
+  grid-column: 1 / -1;
+}
+
+.errorText {
+  color: #c0392b;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.tipFooter {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 14px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: #f8fafd;
+  border: 1px solid #e9eef6;
+  color: #6b7a90;
+  font-size: 11.5px;
+}
+
+.tipFooter svg {
+  flex-shrink: 0;
+  color: #3285e9;
+}
+
+@media (max-width: 640px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,12 +1,19 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 import styles from "./Modal.module.css";
 
 function Modal({ title, subtitle, icon: Icon, onClose, footer, size = "medium", children }) {
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   useEffect(() => {
     const handleKeyDown = (event) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") onCloseRef.current?.();
     };
 
     const previousOverflow = document.body.style.overflow;
@@ -17,13 +24,19 @@ function Modal({ title, subtitle, icon: Icon, onClose, footer, size = "medium", 
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [onClose]);
+  }, []);
 
   const handleOverlayMouseDown = (event) => {
-    if (event.target === event.currentTarget) onClose();
+    if (event.target === event.currentTarget) onClose?.();
   };
 
-  return (
+  const handleCloseClick = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    onClose?.();
+  };
+
+  const content = (
     <div className={styles.overlay} onMouseDown={handleOverlayMouseDown}>
       <div
         className={`${styles.modal} ${styles[size] || styles.medium}`}
@@ -48,7 +61,7 @@ function Modal({ title, subtitle, icon: Icon, onClose, footer, size = "medium", 
           <button
             type="button"
             className={styles.closeButton}
-            onClick={onClose}
+            onClick={handleCloseClick}
             aria-label="Close dialog"
           >
             <X size={18} />
@@ -61,6 +74,10 @@ function Modal({ title, subtitle, icon: Icon, onClose, footer, size = "medium", 
       </div>
     </div>
   );
+
+  return typeof document !== "undefined"
+    ? createPortal(content, document.body)
+    : content;
 }
 
 export default Modal;

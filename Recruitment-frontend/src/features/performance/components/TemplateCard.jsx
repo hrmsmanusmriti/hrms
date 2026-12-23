@@ -1,4 +1,4 @@
-import { Building2, Eye, Layers, Pencil, Trash2 } from "lucide-react";
+import { Briefcase, Eye, Layers, Pencil, Trash2 } from "lucide-react";
 
 import {
   formatWeightage,
@@ -10,7 +10,13 @@ import styles from "./TemplateCard.module.css";
 
 const PREVIEW_LIMIT = 3;
 
-function TemplateCard({ template, onView, onEdit, onDelete }) {
+function TemplateCard({
+  template,
+  canManage = false,
+  onView,
+  onEdit,
+  onDelete,
+}) {
   const total = getTotalWeightage(template.kras);
   const isBalanced = total === TARGET_WEIGHTAGE;
   const preview = template.kras.slice(0, PREVIEW_LIMIT);
@@ -35,8 +41,8 @@ function TemplateCard({ template, onView, onEdit, onDelete }) {
       <h3 className={styles.name}>{template.name}</h3>
 
       <p className={styles.department}>
-        <Building2 size={14} />
-        {template.department}
+        <Briefcase size={14} />
+        {template.role || template.designationTitle || template.department}
       </p>
 
       {template.description ? (
@@ -97,30 +103,34 @@ function TemplateCard({ template, onView, onEdit, onDelete }) {
           View Details
         </button>
 
-        <button
-          type="button"
-          className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.iconOnly}`}
-          onClick={() => onEdit(template)}
-          aria-label={`Edit ${template.name}`}
-          title="Edit template"
-        >
-          <Pencil size={15} />
-        </button>
+        {canManage ? (
+          <>
+            <button
+              type="button"
+              className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.iconOnly}`}
+              onClick={() => onEdit(template)}
+              aria-label={`Edit ${template.name}`}
+              title="Edit template"
+            >
+              <Pencil size={15} />
+            </button>
 
-        <button
-          type="button"
-          className={`${buttonStyles.button} ${buttonStyles.danger} ${buttonStyles.iconOnly}`}
-          onClick={() => onDelete(template)}
-          disabled={template.predefined}
-          aria-label={`Delete ${template.name}`}
-          title={
-            template.predefined
-              ? "Predefined templates cannot be deleted"
-              : "Delete template"
-          }
-        >
-          <Trash2 size={15} />
-        </button>
+            <button
+              type="button"
+              className={`${buttonStyles.button} ${buttonStyles.danger} ${buttonStyles.iconOnly}`}
+              onClick={() => onDelete(template)}
+              disabled={template.predefined}
+              aria-label={`Delete ${template.name}`}
+              title={
+                template.predefined
+                  ? "Predefined templates cannot be deleted"
+                  : "Delete template"
+              }
+            >
+              <Trash2 size={15} />
+            </button>
+          </>
+        ) : null}
       </div>
     </article>
   );
