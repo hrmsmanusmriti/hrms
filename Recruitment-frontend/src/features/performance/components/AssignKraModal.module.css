@@ -1,0 +1,214 @@
+.guideBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 14px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  border: 1px solid #dfe9fb;
+  background: #f4f8ff;
+  color: #355284;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.guideIcon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.errorNotice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1px solid #f5d4d4;
+  background: #fff5f5;
+  color: #b03a3a;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.errorNotice span {
+  flex: 1;
+  min-width: 0;
+}
+
+.stepSection {
+  margin-bottom: 18px;
+  padding: 14px;
+  border: 1px solid #e6edf7;
+  border-radius: 12px;
+  background: #fcfdff;
+}
+
+.stepHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.stepTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stepNumber {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #3285e9;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.stepTitle {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #1f2a3a;
+}
+
+.stepHint {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: #6b7a90;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field > label {
+  color: #344256;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.field input:not([type="checkbox"]),
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 37px;
+  padding: 8px 11px;
+  border: 1px solid #d7e0ea;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #1f2a3a;
+  font-family: inherit;
+  font-size: 12.5px;
+}
+
+.pickerToolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.pickerToolbar button {
+  min-height: 37px;
+}
+
+.pickerSearchField {
+  flex: 1 1 200px;
+}
+
+.pickerRoleField {
+  min-width: 160px;
+}
+
+.pickerActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.employeePicker {
+  border: 1px solid #d7e0ea;
+  border-radius: 10px;
+  max-height: 190px;
+  overflow-y: auto;
+  padding: 6px;
+  background: #fbfcfe;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.employeeOption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #1f2a3a;
+}
+
+.employeeOption:hover {
+  background: #eef4ff;
+}
+
+.employeeOption input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  flex-shrink: 0;
+  accent-color: #3285e9;
+  cursor: pointer;
+}
+
+.employeeOptionName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.employeeOptionMeta {
+  margin-left: auto;
+  flex-shrink: 0;
+  white-space: nowrap;
+  color: #6b7a90;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.emptyText {
+  padding: 8px;
+  color: #6b7a90;
+  font-size: 11.5px;
+}
+
+@media (max-width: 640px) {
+  .formGrid {
+    grid-template-columns: 1fr;
+  }
+}

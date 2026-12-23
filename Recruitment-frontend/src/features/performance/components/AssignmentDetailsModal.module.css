@@ -1,0 +1,347 @@
+.guideBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 14px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  border: 1px solid #dfe9fb;
+  background: #f4f8ff;
+  color: #355284;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.guideIcon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.errorNotice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1px solid #f5d4d4;
+  background: #fff5f5;
+  color: #b03a3a;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.errorNotice span {
+  flex: 1;
+  min-width: 0;
+}
+
+.secondaryText {
+  color: #6b7a90;
+  font-size: 11.5px;
+}
+
+.detailSummary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.detailCard {
+  padding: 12px;
+  border: 1px solid #e6edf7;
+  border-radius: 10px;
+  background: #fbfcfe;
+}
+
+.detailCard span {
+  display: block;
+  color: #6b7a90;
+  font-size: 11px;
+  margin-bottom: 3px;
+}
+
+.detailCard strong {
+  color: #1f2a3a;
+  font-size: 14px;
+}
+
+.taskList {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.taskItem {
+  border: 1px solid #e2eaf4;
+  border-radius: 12px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.taskHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  background: #f8faff;
+  border-bottom: 1px solid #e9eff8;
+}
+
+.taskHeaderLeft {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.taskIndex {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #eef4ff;
+  color: #2f6fed;
+  font-size: 11.5px;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.taskHeaderMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.taskTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1f2a3a;
+}
+
+.taskDesc {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #6b7a90;
+}
+
+.taskBody {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.weightPill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eef4ff;
+  color: #2f6fed;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field > label {
+  color: #344256;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.field input:not([type="checkbox"]),
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 37px;
+  padding: 8px 11px;
+  border: 1px solid #d7e0ea;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #1f2a3a;
+  font-family: inherit;
+  font-size: 12.5px;
+}
+
+.taskMetricsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.targetUpdateRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f0f4f9;
+}
+
+.taskFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #f0f4f9;
+}
+
+.taskSaveBtn {
+  height: 35px;
+  padding: 0 14px;
+  font-size: 12.5px;
+  margin-left: auto;
+}
+
+.workflowPanel {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px solid #e2eaf4;
+  border-radius: 12px;
+  background: #f8faff;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.workflowHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.workflowTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1f2a3a;
+}
+
+.workflowHint {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: #6b7a90;
+}
+
+.statusActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.statusActions button {
+  height: 36px;
+  padding: 0 13px;
+  font-size: 12.5px;
+}
+
+.workflowCancelBtn {
+  margin-left: auto;
+}
+
+.auditPanel {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid #e4ebf4;
+  border-radius: 12px;
+  background: #fbfcfe;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.auditTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1f2a3a;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.auditList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.auditEntry {
+  padding: 10px 12px;
+  border: 1px solid #e8eef6;
+  border-radius: 9px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.auditEntryTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #263449;
+}
+
+.auditEntryMeta {
+  font-size: 11px;
+  color: #708096;
+}
+
+.auditDiff {
+  font-size: 12px;
+  color: #425168;
+  line-height: 1.45;
+}
+
+@media (max-width: 900px) {
+  .taskMetricsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .detailSummary {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .formGrid,
+  .taskMetricsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .workflowCancelBtn {
+    margin-left: 0;
+  }
+}

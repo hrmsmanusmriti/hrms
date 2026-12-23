@@ -11,6 +11,26 @@ CREATE TABLE IF NOT EXISTS public.rating_scales (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+INSERT INTO public.rating_scales (scale_code, name, min_value, max_value, labels, is_default)
+VALUES
+    (
+        'SCALE_1_TO_5',
+        'Standard 1-5 Scale',
+        1,
+        5,
+        '[{"value":1,"label":"Unsatisfactory"},{"value":2,"label":"Needs Improvement"},{"value":3,"label":"Meets Expectations"},{"value":4,"label":"Exceeds Expectations"},{"value":5,"label":"Exceptional"}]'::jsonb,
+        TRUE
+    ),
+    (
+        'SCALE_1_TO_10',
+        'Extended 1-10 Scale',
+        1,
+        10,
+        '[{"value":2,"label":"Unsatisfactory"},{"value":4,"label":"Needs Improvement"},{"value":6,"label":"Meets Expectations"},{"value":8,"label":"Exceeds Expectations"},{"value":10,"label":"Exceptional"}]'::jsonb,
+        FALSE
+    )
+ON CONFLICT (scale_code) DO NOTHING;
+
 CREATE TABLE IF NOT EXISTS public.kra_templates (
     id BIGSERIAL PRIMARY KEY,
     template_code VARCHAR(50) NOT NULL UNIQUE,
@@ -33,6 +53,22 @@ ALTER TABLE public.kra_templates
     ADD COLUMN IF NOT EXISTS designation_id BIGINT REFERENCES public.designations(id),
     ADD COLUMN IF NOT EXISTS role_name VARCHAR(120) NOT NULL DEFAULT 'All Roles',
     ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE';
+
+-- Relax legacy role_code NOT NULL if teammate ran earlier migration
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'kra_templates'
+          AND column_name = 'role_code'
+    ) THEN
+        ALTER TABLE public.kra_templates
+            ALTER COLUMN role_code DROP NOT NULL,
+            ALTER COLUMN role_code SET DEFAULT 'ALL';
+    END IF;
+END $$;
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_kra_templates_name_lower
     ON public.kra_templates (LOWER(TRIM(name)));
@@ -139,6 +175,22 @@ CREATE TABLE IF NOT EXISTS public.kra_assignments (
 ALTER TABLE public.kra_assignments
     ADD COLUMN IF NOT EXISTS acknowledged_at TIMESTAMPTZ,
     ADD COLUMN IF NOT EXISTS locked_at TIMESTAMPTZ;
+
+-- Relax legacy role_code_snapshot NOT NULL if teammate ran earlier migration
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'kra_assignments'
+          AND column_name = 'role_code_snapshot'
+    ) THEN
+        ALTER TABLE public.kra_assignments
+            ALTER COLUMN role_code_snapshot DROP NOT NULL,
+            ALTER COLUMN role_code_snapshot SET DEFAULT 'EMPLOYEE';
+    END IF;
+END $$;
 
 ALTER TABLE public.kra_assignments
     DROP CONSTRAINT IF EXISTS kra_assignments_status_check;
