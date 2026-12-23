@@ -371,3 +371,27 @@ CREATE TABLE IF NOT EXISTS public.appraisal_question_responses (
 
 CREATE INDEX IF NOT EXISTS idx_appraisal_question_responses_appraisal
     ON public.appraisal_question_responses (appraisal_id, sort_order, id);
+
+-- Backward compatibility for databases created with the earlier performance schema.
+-- The newer code uses role_name/department_id/designation_id instead of role_code,
+-- so legacy NOT NULL columns must not block inserts.
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'kra_templates'
+          AND column_name = 'role_code'
+    ) THEN
+        ALTER TABLE public.kra_templates ALTER COLUMN role_code DROP NOT NULL;
+    END IF;
+
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'kra_assignments'
+          AND column_name = 'role_code_snapshot'
+    ) THEN
+        ALTER TABLE public.kra_assignments ALTER COLUMN role_code_snapshot DROP NOT NULL;
+    END IF;
+END $$;

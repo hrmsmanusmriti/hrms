@@ -103,6 +103,13 @@ function PerformanceDashboard() {
     };
   }, []);
 
+  function navigatetoassignments(){
+    navigate("/hr/performance/assignments");
+  }
+  function navigatetotemplates(){
+    navigate("/hr/performance/templates")
+  }
+
   const {
     stats,
     assignmentStats,
@@ -128,7 +135,7 @@ function PerformanceDashboard() {
             <button
               type="button"
               className={`${buttonStyles.button} ${buttonStyles.secondary}`}
-              onClick={() => navigate("/hr/performance/assignments")}
+              onClick={navigatetoassignments}
             >
               <UserCheck size={16} />
               KRA Assignments
@@ -137,7 +144,7 @@ function PerformanceDashboard() {
             <button
               type="button"
               className={`${buttonStyles.button} ${buttonStyles.primary}`}
-              onClick={() => navigate("/hr/performance/templates")}
+              onClick={navigatetotemplates}
             >
               <ClipboardList size={16} />
               Manage KRA Templates

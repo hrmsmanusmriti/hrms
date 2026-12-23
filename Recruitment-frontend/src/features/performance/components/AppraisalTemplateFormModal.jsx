@@ -103,7 +103,7 @@ function AppraisalTemplateFormModal({
     ...(includeManagerReview ? ["Manager Review"] : []),
     ...(includeHrReview ? ["HR Approval"] : []),
   ];
-
+  // weightage Handling 
   const handleKraWeightChange = (val) => {
     setKraWeightage(val);
     const num = Number(val);
