@@ -24,9 +24,105 @@ export class PerformanceSeedService implements OnModuleInit {
     }
   }
 
-  // Seed predefined KRA templates, rating scales, and default appraisal template
+  // Seed rating scales, default appraisal template, and KRA defaults in isolated transactions
   async seedDefaults(): Promise<void> {
+    await this.seedRatingScalesAndAppraisalTemplate();
+    await this.seedKraDefaults();
+  }
+
+  private async seedRatingScalesAndAppraisalTemplate(): Promise<void> {
     await this.db.withTransaction(async (client) => {
+      for (const scale of DEFAULT_RATING_SCALES) {
+        await client.query(
+          `INSERT INTO rating_scales (scale_code, name, min_value, max_value, labels, is_default)
+           VALUES ($1, $2, $3, $4, $5::jsonb, $6)
+           ON CONFLICT (scale_code) DO NOTHING`,
+          [
+            scale.scaleCode,
+            scale.name,
+            scale.minValue,
+            scale.maxValue,
+            JSON.stringify(scale.labels),
+            scale.isDefault,
+          ],
+        );
+      }
+
+      const defaultScaleRes = await client.query(
+        `SELECT id FROM rating_scales WHERE scale_code = 'SCALE_1_TO_5' LIMIT 1`,
+      );
+      const defaultScaleId = defaultScaleRes.rows[0]?.id;
+      if (!defaultScaleId) return;
+
+      const appTplRes = await client.query(
+        `INSERT INTO appraisal_templates (
+           template_code, name, description, rating_scale_id,
+           kra_weightage, competency_weightage,
+           include_self_review, include_manager_review, include_hr_review,
+           enable_peer_360, approval_levels, is_predefined, is_active
+         )
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, TRUE, TRUE)
+         ON CONFLICT DO NOTHING
+         RETURNING id`,
+        [
+          DEFAULT_APPRAISAL_TEMPLATE.templateCode,
+          DEFAULT_APPRAISAL_TEMPLATE.name,
+          DEFAULT_APPRAISAL_TEMPLATE.description,
+          defaultScaleId,
+          DEFAULT_APPRAISAL_TEMPLATE.kraWeightage,
+          DEFAULT_APPRAISAL_TEMPLATE.competencyWeightage,
+          DEFAULT_APPRAISAL_TEMPLATE.includeSelfReview,
+          DEFAULT_APPRAISAL_TEMPLATE.includeManagerReview,
+          DEFAULT_APPRAISAL_TEMPLATE.includeHrReview,
+          DEFAULT_APPRAISAL_TEMPLATE.enablePeer360,
+          JSON.stringify(DEFAULT_APPRAISAL_TEMPLATE.approvalLevels),
+        ],
+      );
+
+      const appTplId = appTplRes.rows[0]?.id;
+      if (!appTplId) return;
+
+      for (let i = 0; i < DEFAULT_APPRAISAL_TEMPLATE.competencies.length; i += 1) {
+        const comp = DEFAULT_APPRAISAL_TEMPLATE.competencies[i];
+        await client.query(
+          `INSERT INTO appraisal_template_competencies (
+             appraisal_template_id, competency_name, description, weightage, sort_order
+           )
+           VALUES ($1, $2, $3, $4, $5)`,
+          [
+            appTplId,
+            comp.competencyName,
+            comp.description,
+            comp.weightage,
+            i + 1,
+          ],
+        );
+      }
+
+      for (let i = 0; i < DEFAULT_APPRAISAL_TEMPLATE.questions.length; i += 1) {
+        const q = DEFAULT_APPRAISAL_TEMPLATE.questions[i];
+        await client.query(
+          `INSERT INTO appraisal_template_questions (
+             appraisal_template_id, question_text, target_role, is_mandatory, sort_order
+           )
+           VALUES ($1, $2, $3, $4, $5)`,
+          [appTplId, q.questionText, q.targetRole, q.isMandatory, i + 1],
+        );
+      }
+    });
+  }
+
+  private async seedKraDefaults(): Promise<void> {
+    await this.db.withTransaction(async (client) => {
+      const legacyRoleColRes = await client.query(
+        `SELECT 1 FROM information_schema.columns
+         WHERE table_schema = 'public'
+           AND table_name = 'kra_templates'
+           AND column_name = 'role_code'
+         LIMIT 1`,
+      );
+      const hasLegacyRoleCode = legacyRoleColRes.rows.length > 0;
+
       for (const preset of PREDEFINED_KRA_TEMPLATES) {
         let presetDesId: number | null = null;
         if (preset.role && preset.role.toLowerCase() !== 'all roles') {
@@ -69,23 +165,49 @@ export class PerformanceSeedService implements OnModuleInit {
           );
         }
 
-        const insertedRes = await client.query(
-          `INSERT INTO kra_templates (
-             template_code, name, department, role_name, designation_id,
-             description, is_predefined, status
-           )
-           VALUES ($1, $2, $3, $4, $5, $6, TRUE, 'ACTIVE')
-           ON CONFLICT (template_code) DO NOTHING
-           RETURNING id`,
-          [
-            preset.templateCode,
-            preset.name,
-            preset.department,
-            preset.role,
-            presetDesId,
-            preset.description,
-          ],
-        );
+        const legacyRoleCode =
+          preset.templateCode === 'tpl_manager'
+            ? 'DEPT_MANAGER'
+            : preset.templateCode === 'tpl_hr_executive'
+              ? 'HR_ADMIN'
+              : 'EMPLOYEE';
+
+        const insertedRes = hasLegacyRoleCode
+          ? await client.query(
+              `INSERT INTO kra_templates (
+                 template_code, name, department, role_name, role_code, designation_id,
+                 description, is_predefined, status
+               )
+               VALUES ($1, $2, $3, $4, $5, $6, $7, TRUE, 'ACTIVE')
+               ON CONFLICT DO NOTHING
+               RETURNING id`,
+              [
+                preset.templateCode,
+                preset.name,
+                preset.department,
+                preset.role,
+                legacyRoleCode,
+                presetDesId,
+                preset.description,
+              ],
+            )
+          : await client.query(
+              `INSERT INTO kra_templates (
+                 template_code, name, department, role_name, designation_id,
+                 description, is_predefined, status
+               )
+               VALUES ($1, $2, $3, $4, $5, $6, TRUE, 'ACTIVE')
+               ON CONFLICT DO NOTHING
+               RETURNING id`,
+              [
+                preset.templateCode,
+                preset.name,
+                preset.department,
+                preset.role,
+                presetDesId,
+                preset.description,
+              ],
+            );
 
         await client.query(
           `UPDATE kra_templates
@@ -183,91 +305,6 @@ export class PerformanceSeedService implements OnModuleInit {
           AND kat.kpi_metric IS NULL
           AND kti.kpi_metric IS NOT NULL
       `);
-
-      for (const scale of DEFAULT_RATING_SCALES) {
-        await client.query(
-          `INSERT INTO rating_scales (scale_code, name, min_value, max_value, labels, is_default)
-           VALUES ($1, $2, $3, $4, $5::jsonb, $6)
-           ON CONFLICT (scale_code) DO NOTHING`,
-          [
-            scale.scaleCode,
-            scale.name,
-            scale.minValue,
-            scale.maxValue,
-            JSON.stringify(scale.labels),
-            scale.isDefault,
-          ],
-        );
-      }
-
-      const defaultScaleRes = await client.query(
-        `SELECT id FROM rating_scales WHERE scale_code = 'SCALE_1_TO_5' LIMIT 1`,
-      );
-      const defaultScaleId = defaultScaleRes.rows[0]?.id;
-      if (defaultScaleId) {
-        const appTplRes = await client.query(
-          `INSERT INTO appraisal_templates (
-             template_code, name, description, rating_scale_id,
-             kra_weightage, competency_weightage,
-             include_self_review, include_manager_review, include_hr_review,
-             enable_peer_360, approval_levels, is_predefined, is_active
-           )
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, TRUE, TRUE)
-           ON CONFLICT (template_code) DO NOTHING
-           RETURNING id`,
-          [
-            DEFAULT_APPRAISAL_TEMPLATE.templateCode,
-            DEFAULT_APPRAISAL_TEMPLATE.name,
-            DEFAULT_APPRAISAL_TEMPLATE.description,
-            defaultScaleId,
-            DEFAULT_APPRAISAL_TEMPLATE.kraWeightage,
-            DEFAULT_APPRAISAL_TEMPLATE.competencyWeightage,
-            DEFAULT_APPRAISAL_TEMPLATE.includeSelfReview,
-            DEFAULT_APPRAISAL_TEMPLATE.includeManagerReview,
-            DEFAULT_APPRAISAL_TEMPLATE.includeHrReview,
-            DEFAULT_APPRAISAL_TEMPLATE.enablePeer360,
-            JSON.stringify(DEFAULT_APPRAISAL_TEMPLATE.approvalLevels),
-          ],
-        );
-
-        const appTplId = appTplRes.rows[0]?.id;
-        if (appTplId) {
-          for (
-            let i = 0;
-            i < DEFAULT_APPRAISAL_TEMPLATE.competencies.length;
-            i += 1
-          ) {
-            const comp = DEFAULT_APPRAISAL_TEMPLATE.competencies[i];
-            await client.query(
-              `INSERT INTO appraisal_template_competencies (
-                 appraisal_template_id, competency_name, description, weightage, sort_order
-               )
-               VALUES ($1, $2, $3, $4, $5)`,
-              [
-                appTplId,
-                comp.competencyName,
-                comp.description,
-                comp.weightage,
-                i + 1,
-              ],
-            );
-          }
-          for (
-            let i = 0;
-            i < DEFAULT_APPRAISAL_TEMPLATE.questions.length;
-            i += 1
-          ) {
-            const q = DEFAULT_APPRAISAL_TEMPLATE.questions[i];
-            await client.query(
-              `INSERT INTO appraisal_template_questions (
-                 appraisal_template_id, question_text, target_role, is_mandatory, sort_order
-               )
-               VALUES ($1, $2, $3, $4, $5)`,
-              [appTplId, q.questionText, q.targetRole, q.isMandatory, i + 1],
-            );
-          }
-        }
-      }
     });
   }
 }
