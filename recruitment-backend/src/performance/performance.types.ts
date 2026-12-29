@@ -150,7 +150,6 @@ export interface SubmitReviewPayload {
 
 export interface HrApproveAppraisalPayload {
   hrRemarks?: string;
-  finalScoreOverride?: number | null;
   completeImmediately?: boolean;
 }
 

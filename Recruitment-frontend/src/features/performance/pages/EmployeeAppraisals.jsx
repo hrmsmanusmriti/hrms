@@ -135,11 +135,6 @@ function AppraisalFormModal({
     appraisal.managerRemarks || "",
   );
   const [hrRemarks, setHrRemarks] = useState(appraisal.hrRemarks || "");
-  const [finalScoreOverride, setFinalScoreOverride] = useState(
-    appraisal.finalScore !== null && appraisal.finalScore !== undefined
-      ? String(appraisal.finalScore)
-      : "",
-  );
   const [reviewerId, setReviewerId] = useState(
     appraisal.reviewerId ? String(appraisal.reviewerId) : "",
   );
@@ -228,8 +223,6 @@ function AppraisalFormModal({
     try {
       const updated = await hrApproveAppraisal(appraisal.id, {
         hrRemarks,
-        finalScoreOverride:
-          finalScoreOverride !== "" ? Number(finalScoreOverride) : null,
       });
       onUpdated(updated, "Appraisal approved by HR.");
     } catch (err) {
@@ -284,7 +277,7 @@ function AppraisalFormModal({
       "Step 2 (Manager Evaluation): Review the employee's achievements and self-ratings, then choose your manager ratings to auto-calculate their final score.";
   } else if (canHrApprove) {
     guidanceText =
-      "Step 3 (HR Approval): Verify the weighted final score, add calibration remarks if needed, and click HR Approve.";
+      "Step 3 (HR Approval): Review the self and manager evaluations, add optional HR notes, and click Approve Appraisal.";
   } else if (canAcknowledge) {
     guidanceText =
       "Step 4 (Final Acknowledgment): Your appraisal has been approved by HR. Review your final score and click Acknowledge & Complete.";
@@ -683,32 +676,20 @@ function AppraisalFormModal({
           ) : null}
 
           {showHrSection ? (
-            <>
-              <div className={styles.field}>
-                <label>HR Calibration Remarks</label>
-                <textarea
-                  rows={2}
-                  disabled={!canHrApprove}
-                  value={hrRemarks}
-                  onChange={(e) => setHrRemarks(e.target.value)}
-                />
-              </div>
-              <div className={styles.field}>
-                <label>
-                  HR Final Score Override (optional, {scaleMin}–{scaleMax})
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  max={scaleMax}
-                  step="0.01"
-                  disabled={!canHrApprove}
-                  value={finalScoreOverride}
-                  onChange={(e) => setFinalScoreOverride(e.target.value)}
-                  placeholder="Keep auto-calculated score"
-                />
-              </div>
-            </>
+            <div className={`${styles.field} ${styles.fullWidth}`}>
+              <label>HR Approval Notes (optional)</label>
+              <textarea
+                rows={2}
+                disabled={!canHrApprove}
+                value={hrRemarks}
+                onChange={(e) => setHrRemarks(e.target.value)}
+                placeholder={
+                  canHrApprove
+                    ? "Optional HR notes before finalizing..."
+                    : "No HR notes"
+                }
+              />
+            </div>
           ) : null}
         </div>
       </div>

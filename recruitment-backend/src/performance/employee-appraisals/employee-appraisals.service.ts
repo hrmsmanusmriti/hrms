@@ -682,27 +682,6 @@ export class EmployeeAppraisalsService {
         );
       }
 
-      let finalScore =
-        appraisal.final_score !== null ? Number(appraisal.final_score) : null;
-      if (
-        payload?.finalScoreOverride !== undefined &&
-        payload?.finalScoreOverride !== null
-      ) {
-        const scaleMax = Number(appraisal.rating_scale_max ?? 5);
-        const parsed = Number(payload.finalScoreOverride);
-        if (!Number.isFinite(parsed) || parsed < 0 || parsed > scaleMax) {
-          throw new BadRequestException(
-            `finalScoreOverride must be between 0 and ${scaleMax}`,
-          );
-        }
-        finalScore = roundWeightage(parsed);
-      }
-
-      const finalBand =
-        finalScore !== null
-          ? resolveRatingBand(finalScore, Number(appraisal.rating_scale_max ?? 5))
-          : appraisal.final_rating_band;
-
       const nextStatus: EmployeeAppraisalStatus = payload?.completeImmediately
         ? 'COMPLETED'
         : 'HR_APPROVED';
@@ -710,20 +689,16 @@ export class EmployeeAppraisalsService {
       await client.query(
         `UPDATE employee_appraisals
          SET status = $1::varchar,
-             final_score = $2,
-             final_rating_band = $3,
-             hr_remarks = COALESCE($4, hr_remarks),
+             hr_remarks = COALESCE($2, hr_remarks),
              hr_approved_at = COALESCE(hr_approved_at, NOW()),
              completed_at = CASE
                WHEN $1::varchar = 'COMPLETED' THEN COALESCE(completed_at, NOW())
                ELSE completed_at
              END,
              updated_at = NOW()
-         WHERE id = $5`,
+         WHERE id = $3`,
         [
           nextStatus,
-          finalScore,
-          finalBand,
           payload?.hrRemarks?.trim() || null,
           appraisalId,
         ],
