@@ -85,7 +85,6 @@ function AssignmentDetailsModal({
     canEditTargetFields,
     canUpdateAssignedTargets,
     canEditEmployeeFields,
-    canEditReviewerFields,
     canSaveTask,
     canAcknowledge,
     canSubmitForReview,
@@ -118,11 +117,6 @@ function AssignmentDetailsModal({
             kpiMetric: t.kpiMetric || matchedTplKra?.kpiMetric || "",
             targetValue: t.targetValue || "",
             selfComments: t.selfComments || "",
-            managerRating:
-              t.managerRating !== null && t.managerRating !== undefined
-                ? String(t.managerRating)
-                : "",
-            managerComments: t.managerComments || "",
           },
         ];
       }),
@@ -143,7 +137,8 @@ function AssignmentDetailsModal({
   };
 
   const isHrTargetUpdate = canUpdateAssignedTargets;
-  const canSaveProgressOrReview = canEditEmployeeFields || canEditReviewerFields;
+  const canSaveProgressOrTargets =
+    canEditEmployeeFields || (canEditTargetFields && !isHrTargetUpdate);
 
   const handleUpdateTargets = async (taskId) => {
     const draft = taskDrafts[taskId];
@@ -187,11 +182,6 @@ function AssignmentDetailsModal({
       if (canEditTargetFields && !isHrTargetUpdate) {
         payload.kpiMetric = draft.kpiMetric;
         payload.targetValue = draft.targetValue;
-      }
-      if (canEditReviewerFields) {
-        payload.managerComments = draft.managerComments;
-        payload.managerRating =
-          draft.managerRating !== "" ? Number(draft.managerRating) : null;
       }
       const updated = await updateKraTaskProgress(
         assignment.id,
@@ -390,78 +380,26 @@ function AssignmentDetailsModal({
                       }
                     />
                   </div>
-
-                  {canEditReviewerFields ? (
-                    <div className={styles.field}>
-                      <label>Check-in Score (0–10)</label>
-                      <input
-                        type="number"
-                        min="0"
-                        max="10"
-                        step="0.5"
-                        value={draft.managerRating ?? ""}
-                        onChange={(e) =>
-                          updateDraft(task.id, "managerRating", e.target.value)
-                        }
-                        placeholder="0–10"
-                      />
-                    </div>
-                  ) : (
-                    <div className={styles.field}>
-                      <label>Check-in Score</label>
-                      <input
-                        type="text"
-                        disabled
-                        value={
-                          task.managerRating !== null &&
-                          task.managerRating !== undefined
-                            ? `${task.managerRating} / 10`
-                            : "Not rated yet"
-                        }
-                      />
-                    </div>
-                  )}
                 </div>
 
-                <div className={styles.formGrid}>
-                  <div className={styles.field}>
-                    <label>Employee Progress Notes</label>
-                    <input
-                      type="text"
-                      disabled={!canEditEmployeeFields}
-                      value={draft.selfComments ?? ""}
-                      onChange={(e) =>
-                        updateDraft(task.id, "selfComments", e.target.value)
-                      }
-                      placeholder={
-                        canEditEmployeeFields
-                          ? "Milestones, updates, or blockers..."
-                          : "Updated by assigned employee"
-                      }
-                    />
-                  </div>
-
-                  <div className={styles.field}>
-                    <label>Manager Feedback</label>
-                    <input
-                      type="text"
-                      disabled={!canEditReviewerFields}
-                      value={
-                        canEditReviewerFields
-                          ? draft.managerComments ?? ""
-                          : task.managerComments || "No manager feedback yet"
-                      }
-                      onChange={(e) =>
-                        updateDraft(task.id, "managerComments", e.target.value)
-                      }
-                      placeholder={
-                        canEditReviewerFields ? "Manager check-in notes..." : ""
-                      }
-                    />
-                  </div>
+                <div className={styles.field}>
+                  <label>Employee Progress Notes</label>
+                  <input
+                    type="text"
+                    disabled={!canEditEmployeeFields}
+                    value={draft.selfComments ?? ""}
+                    onChange={(e) =>
+                      updateDraft(task.id, "selfComments", e.target.value)
+                    }
+                    placeholder={
+                      canEditEmployeeFields
+                        ? "Milestones, updates, or blockers..."
+                        : "Updated by assigned employee"
+                    }
+                  />
                 </div>
 
-                {canSaveProgressOrReview ? (
+                {canSaveProgressOrTargets ? (
                   <div className={styles.taskFooter}>
                     <span className={styles.secondaryText}>
                       Save changes for this goal before closing.
