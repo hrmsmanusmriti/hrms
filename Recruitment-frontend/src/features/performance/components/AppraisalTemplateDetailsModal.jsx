@@ -28,7 +28,6 @@ function AppraisalTemplateDetailsModal({
     ...(template.includeSelfReview ? ["Self-Review"] : []),
     ...(template.includeManagerReview ? ["Manager Review"] : []),
     ...(template.includeHrReview ? ["HR Approval"] : []),
-    ...(template.enablePeer360 ? ["360° Peer Feedback"] : []),
   ];
 
   return (

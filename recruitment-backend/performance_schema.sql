@@ -274,7 +274,6 @@ CREATE TABLE IF NOT EXISTS public.appraisal_templates (
     include_self_review BOOLEAN NOT NULL DEFAULT TRUE,
     include_manager_review BOOLEAN NOT NULL DEFAULT TRUE,
     include_hr_review BOOLEAN NOT NULL DEFAULT TRUE,
-    enable_peer_360 BOOLEAN NOT NULL DEFAULT FALSE,
     approval_levels JSONB NOT NULL DEFAULT '["SELF","MANAGER","HR"]'::jsonb,
     is_predefined BOOLEAN NOT NULL DEFAULT FALSE,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
@@ -286,6 +285,9 @@ CREATE TABLE IF NOT EXISTS public.appraisal_templates (
         kra_weightage >= 0 AND competency_weightage >= 0 AND (kra_weightage + competency_weightage) = 100
     )
 );
+
+ALTER TABLE public.appraisal_templates
+    DROP COLUMN IF EXISTS enable_peer_360;
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_appraisal_templates_name_lower
     ON public.appraisal_templates (LOWER(TRIM(name)));
@@ -303,19 +305,6 @@ CREATE TABLE IF NOT EXISTS public.appraisal_template_competencies (
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_appraisal_comp_name_lower
     ON public.appraisal_template_competencies (appraisal_template_id, LOWER(TRIM(competency_name)));
-
-CREATE TABLE IF NOT EXISTS public.appraisal_template_questions (
-    id BIGSERIAL PRIMARY KEY,
-    appraisal_template_id BIGINT NOT NULL REFERENCES public.appraisal_templates(id) ON DELETE CASCADE,
-    question_text VARCHAR(300) NOT NULL,
-    target_role VARCHAR(20) NOT NULL DEFAULT 'BOTH',
-    is_mandatory BOOLEAN NOT NULL DEFAULT FALSE,
-    sort_order INTEGER NOT NULL DEFAULT 1,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CONSTRAINT appraisal_template_questions_role_check CHECK (
-        target_role IN ('EMPLOYEE', 'MANAGER', 'BOTH')
-    )
-);
 
 CREATE TABLE IF NOT EXISTS public.appraisal_cycles (
     id BIGSERIAL PRIMARY KEY,
@@ -408,21 +397,8 @@ CREATE TABLE IF NOT EXISTS public.appraisal_rating_items (
 CREATE INDEX IF NOT EXISTS idx_appraisal_rating_items_appraisal
     ON public.appraisal_rating_items (appraisal_id, item_type, sort_order, id);
 
-CREATE TABLE IF NOT EXISTS public.appraisal_question_responses (
-    id BIGSERIAL PRIMARY KEY,
-    appraisal_id BIGINT NOT NULL REFERENCES public.employee_appraisals(id) ON DELETE CASCADE,
-    question_id BIGINT REFERENCES public.appraisal_template_questions(id) ON DELETE SET NULL,
-    question_text VARCHAR(300) NOT NULL,
-    target_role VARCHAR(20) NOT NULL,
-    is_mandatory BOOLEAN NOT NULL DEFAULT FALSE,
-    sort_order INTEGER NOT NULL DEFAULT 1,
-    employee_response TEXT,
-    manager_response TEXT,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_appraisal_question_responses_appraisal
-    ON public.appraisal_question_responses (appraisal_id, sort_order, id);
+DROP TABLE IF EXISTS public.appraisal_question_responses;
+DROP TABLE IF EXISTS public.appraisal_template_questions;
 
 -- Backward compatibility for databases created with the earlier performance schema.
 -- The newer code uses role_name/department_id/designation_id instead of role_code,

@@ -1,6 +1,8 @@
 import { Outlet, NavLink } from "react-router-dom";
 import {
+  Award,
   BarChart3,
+  CalendarClock,
   ClipboardList,
   FileSpreadsheet,
   LayoutDashboard,
@@ -30,6 +32,16 @@ const NAV_ITEMS = [
     path: "/hr/performance/appraisal-templates",
     icon: FileSpreadsheet,
   },
+  {
+    label: "Appraisal Cycles",
+    path: "/hr/performance/appraisal-cycles",
+    icon: CalendarClock,
+  },
+  {
+    label: "Employee Appraisals",
+    path: "/hr/performance/appraisals",
+    icon: Award,
+  },
 ];
 
 function PerformanceLayout() {
@@ -43,7 +55,7 @@ function PerformanceLayout() {
 
           <div className={styles.brandText}>
             <strong>HR Performance</strong>
-            <span>KRA & Appraisal templates</span>
+            <span>KRA & Appraisal suite</span>
           </div>
         </div>
 

@@ -19,6 +19,7 @@ import {
   UserRound,
   ClipboardList,
   UserCheck,
+  Award,
 } from "lucide-react";
 
 import styles from "./Navbar.module.css";
@@ -71,6 +72,11 @@ const ROLE_NAVIGATION = {
       path: "/department-manager/kra-goals",
       icon: UserCheck,
     },
+    {
+      name: "Appraisals",
+      path: "/department-manager/appraisals",
+      icon: Award,
+    },
   ],
 
   INTERVIEWER: [
@@ -95,6 +101,11 @@ const ROLE_NAVIGATION = {
       path: "/interviewer/kra-goals",
       icon: UserCheck,
     },
+    {
+      name: "My Appraisals",
+      path: "/interviewer/appraisals",
+      icon: Award,
+    },
   ],
 
   EMPLOYEE: [
@@ -118,6 +129,11 @@ const ROLE_NAVIGATION = {
       name: "My KRA Goals",
       path: "/employee/kra-goals",
       icon: UserCheck,
+    },
+    {
+      name: "My Appraisals",
+      path: "/employee/appraisals",
+      icon: Award,
     },
   ],
 };

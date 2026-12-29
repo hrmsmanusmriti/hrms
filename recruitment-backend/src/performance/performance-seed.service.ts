@@ -59,9 +59,9 @@ export class PerformanceSeedService implements OnModuleInit {
            template_code, name, description, rating_scale_id,
            kra_weightage, competency_weightage,
            include_self_review, include_manager_review, include_hr_review,
-           enable_peer_360, approval_levels, is_predefined, is_active
+           approval_levels, is_predefined, is_active
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, TRUE, TRUE)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, TRUE, TRUE)
          ON CONFLICT DO NOTHING
          RETURNING id`,
         [
@@ -74,7 +74,6 @@ export class PerformanceSeedService implements OnModuleInit {
           DEFAULT_APPRAISAL_TEMPLATE.includeSelfReview,
           DEFAULT_APPRAISAL_TEMPLATE.includeManagerReview,
           DEFAULT_APPRAISAL_TEMPLATE.includeHrReview,
-          DEFAULT_APPRAISAL_TEMPLATE.enablePeer360,
           JSON.stringify(DEFAULT_APPRAISAL_TEMPLATE.approvalLevels),
         ],
       );
@@ -96,17 +95,6 @@ export class PerformanceSeedService implements OnModuleInit {
             comp.weightage,
             i + 1,
           ],
-        );
-      }
-
-      for (let i = 0; i < DEFAULT_APPRAISAL_TEMPLATE.questions.length; i += 1) {
-        const q = DEFAULT_APPRAISAL_TEMPLATE.questions[i];
-        await client.query(
-          `INSERT INTO appraisal_template_questions (
-             appraisal_template_id, question_text, target_role, is_mandatory, sort_order
-           )
-           VALUES ($1, $2, $3, $4, $5)`,
-          [appTplId, q.questionText, q.targetRole, q.isMandatory, i + 1],
         );
       }
     });

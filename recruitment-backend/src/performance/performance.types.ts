@@ -90,18 +90,12 @@ export interface SaveAppraisalTemplatePayload {
   includeSelfReview?: boolean;
   includeManagerReview?: boolean;
   includeHrReview?: boolean;
-  enablePeer360?: boolean;
   approvalLevels?: string[];
   isActive?: boolean;
   competencies: Array<{
     competencyName: string;
     description?: string;
     weightage: number;
-  }>;
-  questions?: Array<{
-    questionText: string;
-    targetRole?: string;
-    isMandatory?: boolean;
   }>;
 }
 
@@ -131,10 +125,6 @@ export interface SubmitReviewPayload {
     actualAchievement?: string | null;
     rating?: number | null;
     comments?: string | null;
-  }>;
-  questionResponses?: Array<{
-    id: number;
-    responseText?: string | null;
   }>;
 }
 

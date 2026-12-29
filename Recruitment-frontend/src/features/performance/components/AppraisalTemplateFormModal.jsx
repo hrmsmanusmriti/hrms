@@ -116,7 +116,6 @@ function AppraisalTemplateFormModal({
       includeSelfReview,
       includeManagerReview,
       includeHrReview,
-      enablePeer360: false,
       competencies: competencies
         .filter((c) => c.competencyName.trim() || c.weightage !== "")
         .map((c) => ({
@@ -124,7 +123,6 @@ function AppraisalTemplateFormModal({
           description: (c.description || "").trim(),
           weightage: Number(c.weightage),
         })),
-      questions: [],
     };
 
     setSaving(true);

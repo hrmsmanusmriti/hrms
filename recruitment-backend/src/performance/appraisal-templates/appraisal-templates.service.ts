@@ -8,8 +8,6 @@ import {
 import { PoolClient } from 'pg';
 import { DatabaseService } from '../../database/database.service';
 import {
-  ALLOWED_QUESTION_TARGET_ROLES,
-  QuestionTargetRole,
   roundWeightage,
   TARGET_WEIGHTAGE,
 } from '../../common/performance.constants';
@@ -98,35 +96,9 @@ export class AppraisalTemplatesService {
       }
     }
 
-    const questionsRaw = Array.isArray(payload?.questions) ? payload.questions : [];
-    const questions = questionsRaw.map((q, idx) => {
-      const questionText = String(q?.questionText ?? '').trim();
-      if (!questionText) {
-        throw new BadRequestException(`Question #${idx + 1}: text is required.`);
-      }
-      if (questionText.length > 300) {
-        throw new BadRequestException(`Question #${idx + 1}: max 300 chars.`);
-      }
-      const targetRole = (q?.targetRole ?? 'BOTH')
-        .trim()
-        .toUpperCase() as QuestionTargetRole;
-      if (!ALLOWED_QUESTION_TARGET_ROLES.includes(targetRole)) {
-        throw new BadRequestException(
-          `targetRole must be one of: ${ALLOWED_QUESTION_TARGET_ROLES.join(', ')}`,
-        );
-      }
-      return {
-        questionText,
-        targetRole,
-        isMandatory: Boolean(q?.isMandatory),
-        sortOrder: idx + 1,
-      };
-    });
-
     const includeSelfReview = payload?.includeSelfReview ?? true;
     const includeManagerReview = payload?.includeManagerReview ?? true;
     const includeHrReview = payload?.includeHrReview ?? true;
-    const enablePeer360 = payload?.enablePeer360 ?? false;
     const approvalLevels =
       Array.isArray(payload?.approvalLevels) && payload.approvalLevels.length > 0
         ? payload.approvalLevels.map((l) => String(l).trim().toUpperCase())
@@ -147,11 +119,9 @@ export class AppraisalTemplatesService {
       includeSelfReview,
       includeManagerReview,
       includeHrReview,
-      enablePeer360,
       approvalLevels,
       isActive: payload?.isActive ?? true,
       competencies,
-      questions,
     };
   }
 
@@ -179,22 +149,13 @@ export class AppraisalTemplatesService {
     if (res.rows.length === 0) return [];
 
     const ids = res.rows.map((r) => Number(r.id));
-    const [compRes, quesRes] = await Promise.all([
-      this.db.query(
-        `SELECT * FROM appraisal_template_competencies
-         WHERE appraisal_template_id = ANY($1::bigint[])
-         ORDER BY appraisal_template_id ASC, sort_order ASC, id ASC`,
-        [ids],
-        client,
-      ),
-      this.db.query(
-        `SELECT * FROM appraisal_template_questions
-         WHERE appraisal_template_id = ANY($1::bigint[])
-         ORDER BY appraisal_template_id ASC, sort_order ASC, id ASC`,
-        [ids],
-        client,
-      ),
-    ]);
+    const compRes = await this.db.query(
+      `SELECT * FROM appraisal_template_competencies
+       WHERE appraisal_template_id = ANY($1::bigint[])
+       ORDER BY appraisal_template_id ASC, sort_order ASC, id ASC`,
+      [ids],
+      client,
+    );
 
     const compByTpl = new Map<number, any[]>();
     for (const c of compRes.rows) {
@@ -208,20 +169,6 @@ export class AppraisalTemplatesService {
         sortOrder: Number(c.sort_order),
       });
       compByTpl.set(tid, list);
-    }
-
-    const quesByTpl = new Map<number, any[]>();
-    for (const q of quesRes.rows) {
-      const tid = Number(q.appraisal_template_id);
-      const list = quesByTpl.get(tid) ?? [];
-      list.push({
-        id: Number(q.id),
-        questionText: q.question_text,
-        targetRole: q.target_role,
-        isMandatory: Boolean(q.is_mandatory),
-        sortOrder: Number(q.sort_order),
-      });
-      quesByTpl.set(tid, list);
     }
 
     return res.rows.map((r) => {
@@ -247,14 +194,12 @@ export class AppraisalTemplatesService {
         includeSelfReview: Boolean(r.include_self_review),
         includeManagerReview: Boolean(r.include_manager_review),
         includeHrReview: Boolean(r.include_hr_review),
-        enablePeer360: Boolean(r.enable_peer_360),
         approvalLevels: Array.isArray(r.approval_levels)
           ? r.approval_levels
           : [],
         predefined: Boolean(r.is_predefined),
         isActive: Boolean(r.is_active),
         competencies: compByTpl.get(id) ?? [],
-        questions: quesByTpl.get(id) ?? [],
         createdAt: r.created_at,
         updatedAt: r.updated_at,
       };
@@ -322,10 +267,10 @@ export class AppraisalTemplatesService {
            id, template_code, name, description, rating_scale_id,
            kra_weightage, competency_weightage,
            include_self_review, include_manager_review, include_hr_review,
-           enable_peer_360, approval_levels, is_predefined, is_active,
+           approval_levels, is_predefined, is_active,
            created_by_employee_id, updated_by_employee_id
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, FALSE, $13, $14, $14)`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, FALSE, $12, $13, $13)`,
         [
           nextId,
           templateCode,
@@ -337,7 +282,6 @@ export class AppraisalTemplatesService {
           validated.includeSelfReview,
           validated.includeManagerReview,
           validated.includeHrReview,
-          validated.enablePeer360,
           JSON.stringify(validated.approvalLevels),
           validated.isActive,
           actor.employeeId,
@@ -351,16 +295,6 @@ export class AppraisalTemplatesService {
            )
            VALUES ($1, $2, $3, $4, $5)`,
           [nextId, comp.competencyName, comp.description, comp.weightage, comp.sortOrder],
-        );
-      }
-
-      for (const q of validated.questions) {
-        await client.query(
-          `INSERT INTO appraisal_template_questions (
-             appraisal_template_id, question_text, target_role, is_mandatory, sort_order
-           )
-           VALUES ($1, $2, $3, $4, $5)`,
-          [nextId, q.questionText, q.targetRole, q.isMandatory, q.sortOrder],
         );
       }
 
@@ -427,12 +361,11 @@ export class AppraisalTemplatesService {
              include_self_review = $6,
              include_manager_review = $7,
              include_hr_review = $8,
-             enable_peer_360 = $9,
-             approval_levels = $10::jsonb,
-             is_active = $11,
-             updated_by_employee_id = $12,
+             approval_levels = $9::jsonb,
+             is_active = $10,
+             updated_by_employee_id = $11,
              updated_at = NOW()
-         WHERE id = $13`,
+         WHERE id = $12`,
         [
           validated.name,
           validated.description,
@@ -442,7 +375,6 @@ export class AppraisalTemplatesService {
           validated.includeSelfReview,
           validated.includeManagerReview,
           validated.includeHrReview,
-          validated.enablePeer360,
           JSON.stringify(validated.approvalLevels),
           validated.isActive,
           actor.employeeId,
@@ -461,20 +393,6 @@ export class AppraisalTemplatesService {
            )
            VALUES ($1, $2, $3, $4, $5)`,
           [tplId, comp.competencyName, comp.description, comp.weightage, comp.sortOrder],
-        );
-      }
-
-      await client.query(
-        `DELETE FROM appraisal_template_questions WHERE appraisal_template_id = $1`,
-        [tplId],
-      );
-      for (const q of validated.questions) {
-        await client.query(
-          `INSERT INTO appraisal_template_questions (
-             appraisal_template_id, question_text, target_role, is_mandatory, sort_order
-           )
-           VALUES ($1, $2, $3, $4, $5)`,
-          [tplId, q.questionText, q.targetRole, q.isMandatory, q.sortOrder],
         );
       }
 

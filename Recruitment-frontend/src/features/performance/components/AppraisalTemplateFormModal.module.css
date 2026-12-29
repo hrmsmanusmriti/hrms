@@ -232,33 +232,15 @@
   background: #ffffff;
 }
 
-.subRow > button,
-.questionRow > button {
+.subRow > button {
   width: 37px;
   height: 37px;
   padding: 0;
 }
 
-.questionRow {
-  display: grid;
-  grid-template-columns: 1fr 195px auto 37px;
-  gap: 10px;
-  align-items: end;
-  padding: 11px;
-  border: 1px solid #e6edf7;
-  border-radius: 10px;
-  background: #ffffff;
-}
-
-.questionRow .checkboxLabel {
-  height: 37px;
-  padding: 0 4px;
-}
-
 @media (max-width: 780px) {
   .formGrid,
-  .subRow,
-  .questionRow {
+  .subRow {
     grid-template-columns: 1fr;
   }
 }

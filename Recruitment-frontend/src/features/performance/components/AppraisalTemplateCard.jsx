@@ -20,7 +20,6 @@ function AppraisalTemplateCard({
     ...(template.includeSelfReview ? ["Self"] : []),
     ...(template.includeManagerReview ? ["Manager"] : []),
     ...(template.includeHrReview ? ["HR"] : []),
-    ...(template.enablePeer360 ? ["360°"] : []),
   ];
 
   return (

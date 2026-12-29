@@ -2,6 +2,16 @@
 import { Navigate, Outlet } from "react-router-dom";
 import { useSelector } from "react-redux";
 
+const ROLE_DASHBOARD_PATHS = {
+  HR_ADMIN: "/hr-admin/dashboard",
+  DEPT_MANAGER: "/department-manager/dashboard",
+  INTERVIEWER: "/interviewer/dashboard",
+  EMPLOYEE: "/employee/dashboard",
+};
+
+function getDashboardPath(roleCode) {
+  return ROLE_DASHBOARD_PATHS[roleCode] || null;
+}
 
 function ProtectedRoute({ allowedRoles }) {
   const { isAuthenticated, user } = useSelector(

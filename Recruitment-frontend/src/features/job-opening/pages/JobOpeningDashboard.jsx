@@ -1,5 +1,5 @@
 
-import { BriefcaseBusiness, Plus } from "lucide-react";
+import { BriefcaseBusiness } from "lucide-react";
 import { useState } from "react";
 import CreateJobOpening from "../components/CreateJobOpening";
 import JobStats from "../components/JobStats";

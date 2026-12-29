@@ -16,4 +16,4 @@ async function bootstrap() {
   await app.listen(port);
   console.log(`Recruitment Backend running on http://localhost:${port}`);
 }
-bootstrap();
+void bootstrap();

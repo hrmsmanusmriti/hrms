@@ -63,14 +63,6 @@ export const ALLOWED_APPRAISAL_STATUSES = [
 export type EmployeeAppraisalStatus =
   (typeof ALLOWED_APPRAISAL_STATUSES)[number];
 
-export const ALLOWED_QUESTION_TARGET_ROLES = [
-  'EMPLOYEE',
-  'MANAGER',
-  'BOTH',
-] as const;
-export type QuestionTargetRole =
-  (typeof ALLOWED_QUESTION_TARGET_ROLES)[number];
-
 export interface PredefinedKraSeedItem {
   itemCode: string;
   title: string;
@@ -324,7 +316,6 @@ export const DEFAULT_APPRAISAL_TEMPLATE = {
   includeSelfReview: true,
   includeManagerReview: true,
   includeHrReview: true,
-  enablePeer360: false,
   approvalLevels: ['SELF', 'MANAGER', 'HR'],
   competencies: [
     {
@@ -346,18 +337,6 @@ export const DEFAULT_APPRAISAL_TEMPLATE = {
       competencyName: 'Problem Solving & Growth',
       description: 'Identifies root causes, adapts quickly, and continuously learns.',
       weightage: 20,
-    },
-  ],
-  questions: [
-    {
-      questionText: 'What were your biggest achievements and impact during this review period?',
-      targetRole: 'EMPLOYEE' as QuestionTargetRole,
-      isMandatory: true,
-    },
-    {
-      questionText: 'What skills, tools, or support would help you grow in the next cycle?',
-      targetRole: 'BOTH' as QuestionTargetRole,
-      isMandatory: false,
     },
   ],
 };
