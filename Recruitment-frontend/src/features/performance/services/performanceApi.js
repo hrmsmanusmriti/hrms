@@ -158,6 +158,23 @@ export async function deleteAppraisalTemplate(id) {
   return data;
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // Appraisal Cycles
 export async function fetchAppraisalCycles(filters = {}) {
   const { data } = await http.get("/performance/cycles", {
