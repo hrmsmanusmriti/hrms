@@ -342,6 +342,7 @@ export function getEmployeeAppraisalPermissions(
 
   const canHrApprove =
     isHrOrAdmin &&
+    !isEmployeeSelf &&
     includeHrReview &&
     (status === 'MANAGER_REVIEWED' ||
       (status === 'SELF_SUBMITTED' && !includeManagerReview) ||

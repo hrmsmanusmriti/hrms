@@ -195,6 +195,7 @@ export function getEmployeeAppraisalPermissions(appraisal, user) {
 
   const canHrApprove =
     isHrOrAdmin &&
+    !isEmployeeSelf &&
     includeHrReview &&
     (status === "MANAGER_REVIEWED" ||
       (status === "SELF_SUBMITTED" && !includeManagerReview) ||

@@ -13,6 +13,7 @@ import {
 import { RequireRoles } from '../../auth/auth.guards';
 import {
   CreateAssignmentPayload,
+  UpdateAssignmentPayload,
   UpdateAssignmentStatusPayload,
   UpdateAssignmentTargetsPayload,
   UpdateTaskProgressPayload,
@@ -76,6 +77,16 @@ export class KraAssignmentsController {
       taskId,
       body,
     );
+  }
+
+  @RequireRoles('HR_ADMIN', 'ADMIN')
+  @Patch(':id')
+  updateAssignment(
+    @Req() req: any,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: UpdateAssignmentPayload,
+  ) {
+    return this.kraAssignmentsService.updateAssignment(req.user, id, body);
   }
 
   @RequireRoles('HR_ADMIN', 'ADMIN')

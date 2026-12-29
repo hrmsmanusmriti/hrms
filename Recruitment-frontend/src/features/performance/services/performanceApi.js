@@ -105,6 +105,14 @@ export async function createKraAssignments(payload) {
   return data;
 }
 
+export async function updateKraAssignment(assignmentId, payload) {
+  const { data } = await http.patch(
+    `/performance/assignments/${assignmentId}`,
+    payload,
+  );
+  return data;
+}
+
 export async function updateKraTaskProgress(assignmentId, taskId, payload) {
   const { data } = await http.patch(
     `/performance/assignments/${assignmentId}/tasks/${taskId}`,
@@ -247,6 +255,13 @@ export async function hrApproveAppraisal(id, payload) {
     `/performance/appraisals/${id}/hr-approve`,
     payload,
   );
+  return data;
+}
+
+export async function assignAppraisalReviewer(id, reviewerId) {
+  const { data } = await http.patch(`/performance/appraisals/${id}/reviewer`, {
+    reviewerId,
+  });
   return data;
 }
 

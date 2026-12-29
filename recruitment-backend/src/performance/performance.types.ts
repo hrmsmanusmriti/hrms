@@ -81,6 +81,15 @@ export interface UpdateAssignmentStatusPayload {
   hrRemarks?: string;
 }
 
+export interface UpdateAssignmentPayload {
+  reviewerEmployeeId?: number | null;
+  reviewCycle?: string;
+  periodStart?: string;
+  periodEnd?: string;
+  dueDate?: string;
+  hrRemarks?: string | null;
+}
+
 export interface SaveAppraisalTemplatePayload {
   name: string;
   description?: string;
@@ -143,4 +152,8 @@ export interface HrApproveAppraisalPayload {
   hrRemarks?: string;
   finalScoreOverride?: number | null;
   completeImmediately?: boolean;
+}
+
+export interface AssignAppraisalReviewerPayload {
+  reviewerId: number | null;
 }

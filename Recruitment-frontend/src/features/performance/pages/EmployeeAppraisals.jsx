@@ -16,12 +16,18 @@ import {
 import { formatDate, formatWeightage } from "../data/kraTemplates";
 import {
   formatAppraisalStatus,
+  formatRoleLabel,
   getAppraisalNextAction,
   getRatingScaleLabel,
 } from "../utils/performanceLabels";
-import { getEmployeeAppraisalPermissions } from "../utils/performancePermissions";
+import {
+  getEmployeeAppraisalPermissions,
+  isHrOrAdminUser,
+} from "../utils/performancePermissions";
 import {
   acknowledgeAppraisal,
+  assignAppraisalReviewer,
+  fetchAssignableEmployees,
   fetchEmployeeAppraisals,
   getApiErrorMessage,
   hrApproveAppraisal,
@@ -57,9 +63,17 @@ function getStepIndex(status) {
   return 4;
 }
 
-function AppraisalFormModal({ appraisal, currentUser, onClose, onUpdated }) {
+function AppraisalFormModal({
+  appraisal,
+  currentUser,
+  employees = [],
+  onClose,
+  onUpdated,
+}) {
   const perms = getEmployeeAppraisalPermissions(appraisal, currentUser);
   const {
+    isHrOrAdmin,
+    isEmployeeSelf,
     canEditSelfReview,
     canEditManagerReview,
     canHrApprove,
@@ -68,6 +82,11 @@ function AppraisalFormModal({ appraisal, currentUser, onClose, onUpdated }) {
 
   const canSelfEdit = canEditSelfReview;
   const canManagerEdit = canEditManagerReview;
+  const canChangeReviewer =
+    isHrOrAdmin &&
+    (appraisal.status === "DRAFT" ||
+      appraisal.status === "PENDING_SELF" ||
+      appraisal.status === "SELF_SUBMITTED");
 
   const currentStepIdx = getStepIndex(appraisal.status);
   const showManagerSection =
@@ -121,9 +140,18 @@ function AppraisalFormModal({ appraisal, currentUser, onClose, onUpdated }) {
       ? String(appraisal.finalScore)
       : "",
   );
+  const [reviewerId, setReviewerId] = useState(
+    appraisal.reviewerId ? String(appraisal.reviewerId) : "",
+  );
 
   const [busy, setBusy] = useState(false);
   const [modalError, setModalError] = useState("");
+
+  const reviewerOptions = useMemo(
+    () =>
+      employees.filter((emp) => Number(emp.id) !== Number(appraisal.employeeId)),
+    [employees, appraisal.employeeId],
+  );
 
   const scaleMin = appraisal.ratingScale?.minValue ?? 1;
   const scaleMax = appraisal.ratingScale?.maxValue ?? 5;
@@ -226,6 +254,27 @@ function AppraisalFormModal({ appraisal, currentUser, onClose, onUpdated }) {
     }
   };
 
+  const handleAssignReviewer = async () => {
+    setBusy(true);
+    setModalError("");
+    try {
+      const updated = await assignAppraisalReviewer(
+        appraisal.id,
+        reviewerId ? Number(reviewerId) : null,
+      );
+      onUpdated(
+        updated,
+        updated.reviewerName
+          ? `Reviewer updated to ${updated.reviewerName}.`
+          : "Reviewer cleared (fallback to HR / Department Manager).",
+      );
+    } catch (err) {
+      setModalError(getApiErrorMessage(err, "Unable to assign reviewer."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   let guidanceText = "Review completed details below.";
   if (canSelfEdit) {
     guidanceText =
@@ -239,6 +288,11 @@ function AppraisalFormModal({ appraisal, currentUser, onClose, onUpdated }) {
   } else if (canAcknowledge) {
     guidanceText =
       "Step 4 (Final Acknowledgment): Your appraisal has been approved by HR. Review your final score and click Acknowledge & Complete.";
+  } else if (isEmployeeSelf && appraisal.status === "SELF_SUBMITTED") {
+    guidanceText = `Your self-review has been submitted and is waiting for ${appraisal.reviewerName || "your Manager / HR"} to complete the manager review.`;
+  } else if (isEmployeeSelf && appraisal.status === "MANAGER_REVIEWED") {
+    guidanceText =
+      "Your manager review is complete. Waiting for final HR/Admin approval before your acknowledgment.";
   }
 
   const renderSection = (title, hint, weightPct, items) => (
@@ -545,6 +599,46 @@ function AppraisalFormModal({ appraisal, currentUser, onClose, onUpdated }) {
         </div>
       </div>
 
+      {canChangeReviewer ? (
+        <div className={styles.stepSection}>
+          <div className={styles.stepHeader}>
+            <div>
+              <h3 className={styles.stepTitle}>Assigned Reviewer / Manager</h3>
+              <p className={styles.stepHint}>
+                Current reviewer:{" "}
+                <strong>{appraisal.reviewerName || "HR / Unassigned"}</strong>.
+                Assign or change the manager who completes Step 2.
+              </p>
+            </div>
+          </div>
+          <div className={styles.pickerToolbar}>
+            <div className={styles.field} style={{ flex: "1 1 260px" }}>
+              <select
+                value={reviewerId}
+                onChange={(e) => setReviewerId(e.target.value)}
+                aria-label="Assigned reviewer"
+              >
+                <option value="">HR / Unassigned</option>
+                {reviewerOptions.map((emp) => (
+                  <option key={emp.id} value={emp.id}>
+                    {emp.fullName} ({formatRoleLabel(emp.roleCode)})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button
+              type="button"
+              className={`${buttonStyles.button} ${buttonStyles.secondary}`}
+              disabled={busy}
+              onClick={handleAssignReviewer}
+            >
+              <Save size={14} />
+              Update Reviewer
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {renderSection(
         "Part 1: Dynamic KRA Goals",
         "Goals pulled automatically from your assigned KRAs for this period.",
@@ -624,7 +718,9 @@ function AppraisalFormModal({ appraisal, currentUser, onClose, onUpdated }) {
 
 function EmployeeAppraisals() {
   const user = useSelector((state) => state.auth.user);
+  const isHrOrAdmin = isHrOrAdminUser(user);
   const [appraisals, setAppraisals] = useState([]);
+  const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -634,10 +730,14 @@ function EmployeeAppraisals() {
 
   useEffect(() => {
     let cancelled = false;
-    fetchEmployeeAppraisals()
-      .then((data) => {
+    Promise.all([
+      fetchEmployeeAppraisals(),
+      isHrOrAdmin ? fetchAssignableEmployees() : Promise.resolve([]),
+    ])
+      .then(([appData, empData]) => {
         if (!cancelled) {
-          setAppraisals(data);
+          setAppraisals(appData);
+          setEmployees(empData);
           setError("");
         }
       })
@@ -654,7 +754,7 @@ function EmployeeAppraisals() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [isHrOrAdmin]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -790,6 +890,9 @@ function EmployeeAppraisals() {
                         <div className={styles.secondaryText}>
                           {a.employeeCode} · {a.employeeDepartmentName}
                         </div>
+                        <div className={styles.secondaryText}>
+                          Reviewer: {a.reviewerName || "HR / Unassigned"}
+                        </div>
                       </td>
                       <td>
                         <div className={styles.primaryText}>{a.cycleName}</div>
@@ -859,6 +962,7 @@ function EmployeeAppraisals() {
           key={`${selectedAppraisal.id}-${selectedAppraisal.updatedAt}`}
           appraisal={selectedAppraisal}
           currentUser={user}
+          employees={employees}
           onClose={() => setSelectedId(null)}
           onUpdated={handleUpdated}
         />

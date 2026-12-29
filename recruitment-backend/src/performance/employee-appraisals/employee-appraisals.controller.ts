@@ -9,7 +9,11 @@ import {
   Req,
 } from '@nestjs/common';
 import { RequireRoles } from '../../auth/auth.guards';
-import { HrApproveAppraisalPayload, SubmitReviewPayload } from '../performance.types';
+import {
+  AssignAppraisalReviewerPayload,
+  HrApproveAppraisalPayload,
+  SubmitReviewPayload,
+} from '../performance.types';
 import { EmployeeAppraisalsService } from './employee-appraisals.service';
 
 @Controller('performance/appraisals')
@@ -67,6 +71,16 @@ export class EmployeeAppraisalsController {
       id,
       body,
     );
+  }
+
+  @RequireRoles('HR_ADMIN', 'ADMIN')
+  @Patch(':id/reviewer')
+  assignReviewer(
+    @Req() req: any,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: AssignAppraisalReviewerPayload,
+  ) {
+    return this.employeeAppraisalsService.assignReviewer(req.user, id, body);
   }
 
   @RequireRoles('HR_ADMIN', 'ADMIN')

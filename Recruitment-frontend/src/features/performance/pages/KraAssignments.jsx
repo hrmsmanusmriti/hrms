@@ -28,6 +28,7 @@ import {
 import AssignKraModal from "../components/AssignKraModal";
 import AssignmentDetailsModal from "../components/AssignmentDetailsModal";
 import AssignmentsTable from "../components/AssignmentsTable";
+import EditKraAssignmentModal from "../components/EditKraAssignmentModal";
 import buttonStyles from "../components/Buttons.module.css";
 import ConfirmDialog from "../components/ConfirmDialog";
 import PerformanceHeader from "../components/PerformanceHeader";
@@ -62,6 +63,7 @@ function KraAssignments() {
   const [templateFilter, setTemplateFilter] = useState("");
 
   const [showAssignModal, setShowAssignModal] = useState(false);
+  const [editTarget, setEditTarget] = useState(null);
   const [selectedAssignmentId, setSelectedAssignmentId] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
@@ -339,6 +341,7 @@ function KraAssignments() {
         isHrOrAdmin={isHrOrAdmin}
         currentUser={currentUser}
         onView={setSelectedAssignmentId}
+        onEdit={setEditTarget}
         onDelete={setDeleteTarget}
       />
 
@@ -348,6 +351,18 @@ function KraAssignments() {
           employees={employees}
           onClose={() => setShowAssignModal(false)}
           onCreated={handleCreated}
+        />
+      ) : null}
+
+      {canAssign && editTarget ? (
+        <EditKraAssignmentModal
+          assignment={editTarget}
+          employees={employees}
+          onClose={() => setEditTarget(null)}
+          onUpdated={(updated, message) => {
+            setEditTarget(null);
+            handleAssignmentUpdated(updated, message);
+          }}
         />
       ) : null}
 

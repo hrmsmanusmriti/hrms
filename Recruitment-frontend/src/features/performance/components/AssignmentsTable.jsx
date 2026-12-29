@@ -1,4 +1,4 @@
-import { Eye, Trash2 } from "lucide-react";
+import { Eye, Pencil, Trash2 } from "lucide-react";
 
 import { formatDate } from "../data/kraTemplates";
 import { formatAssignmentStatus } from "../utils/performanceLabels";
@@ -12,6 +12,7 @@ function AssignmentsTable({
   isHrOrAdmin = false,
   currentUser,
   onView,
+  onEdit,
   onDelete,
 }) {
   return (
@@ -138,20 +139,36 @@ function AssignmentsTable({
                               : "View"}
                         </button>
                         {isHrOrAdmin ? (
-                          <button
-                            type="button"
-                            className={`${buttonStyles.button} ${buttonStyles.danger} ${buttonStyles.iconOnly}`}
-                            disabled={!rowPerms.canDelete}
-                            title={
-                              !rowPerms.canDelete
-                                ? "Completed or locked goals cannot be deleted"
-                                : "Delete assignment"
-                            }
-                            aria-label={`Delete ${item.assignmentCode}`}
-                            onClick={() => onDelete(item)}
-                          >
-                            <Trash2 size={14} />
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.iconOnly}`}
+                              disabled={rowPerms.isFrozen}
+                              title={
+                                rowPerms.isFrozen
+                                  ? "Locked, completed, or cancelled assignments cannot be edited"
+                                  : "Edit assignment details"
+                              }
+                              aria-label={`Edit ${item.assignmentCode}`}
+                              onClick={() => onEdit?.(item)}
+                            >
+                              <Pencil size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              className={`${buttonStyles.button} ${buttonStyles.danger} ${buttonStyles.iconOnly}`}
+                              disabled={!rowPerms.canDelete}
+                              title={
+                                !rowPerms.canDelete
+                                  ? "Completed or locked goals cannot be deleted"
+                                  : "Delete assignment"
+                              }
+                              aria-label={`Delete ${item.assignmentCode}`}
+                              onClick={() => onDelete(item)}
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </>
                         ) : null}
                       </div>
                     </td>

@@ -21,17 +21,7 @@ import {
   LaunchCyclePayload,
   UpdateAppraisalCyclePayload,
 } from '../performance.types';
-import { assertPositiveInt } from '../performance.utils';
-
-function toIsoDateOnly(value: any): string {
-  if (value instanceof Date) {
-    const y = value.getFullYear();
-    const m = String(value.getMonth() + 1).padStart(2, '0');
-    const d = String(value.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-  }
-  return String(value ?? '').slice(0, 10);
-}
+import { assertPositiveInt, toIsoDateOnly } from '../performance.utils';
 
 @Injectable()
 export class AppraisalCyclesService {
@@ -578,6 +568,19 @@ export class AppraisalCyclesService {
         const nextId = Number(seqRes.rows[0].next_id);
         const appraisalCode = `APR-${year}-${String(nextId).padStart(4, '0')}`;
 
+        const ksaReviewerId = matched?.assignment?.reviewer_employee_id
+          ? Number(matched.assignment.reviewer_employee_id)
+          : null;
+        const empMgrId = emp.reporting_manager_id
+          ? Number(emp.reporting_manager_id)
+          : null;
+        const resolvedReviewerId =
+          ksaReviewerId && ksaReviewerId !== empId
+            ? ksaReviewerId
+            : empMgrId && empMgrId !== empId
+              ? empMgrId
+              : null;
+
         await client.query(
           `INSERT INTO employee_appraisals (
              id, appraisal_code, cycle_id, employee_id, reviewer_id,
@@ -590,7 +593,7 @@ export class AppraisalCyclesService {
             appraisalCode,
             cycleId,
             empId,
-            emp.reporting_manager_id ? Number(emp.reporting_manager_id) : null,
+            resolvedReviewerId,
             template.id,
             matched?.assignment?.id ?? null,
             template.ratingScale.maxValue,

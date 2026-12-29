@@ -17,12 +17,33 @@ import {
   PerformanceActor,
   getEmployeeAppraisalPermissions,
 } from '../performance.permissions';
-import { HrApproveAppraisalPayload, SubmitReviewPayload } from '../performance.types';
+import {
+  AssignAppraisalReviewerPayload,
+  HrApproveAppraisalPayload,
+  SubmitReviewPayload,
+} from '../performance.types';
 import { assertPositiveInt } from '../performance.utils';
 
 @Injectable()
 export class EmployeeAppraisalsService {
   constructor(private readonly db: DatabaseService) {}
+
+  private async hasAnotherActiveHrApprover(
+    client: PoolClient,
+    excludedEmployeeId: number,
+  ): Promise<boolean> {
+    const res = await client.query(
+      `SELECT 1
+       FROM employees
+       WHERE id <> $1
+         AND role_code IN ('HR_ADMIN', 'ADMIN')
+         AND is_active = TRUE
+         AND status <> 'INACTIVE'
+       LIMIT 1`,
+      [excludedEmployeeId],
+    );
+    return res.rows.length > 0;
+  }
 
   private async fetchAppraisals(
     whereClause: string,
@@ -282,6 +303,7 @@ export class EmployeeAppraisalsService {
         `SELECT
            ea.*,
            emp.department_id AS employee_department_id,
+           emp.role_code AS employee_role_code,
            rs.min_value AS scale_min,
            rs.max_value AS scale_max,
            atpl.include_self_review,
@@ -371,11 +393,19 @@ export class EmployeeAppraisalsService {
           );
         }
 
-        nextStatus = appraisal.include_manager_review
-          ? 'SELF_SUBMITTED'
-          : appraisal.include_hr_review
-            ? 'MANAGER_REVIEWED'
-            : 'HR_APPROVED';
+        if (appraisal.include_manager_review) {
+          nextStatus = 'SELF_SUBMITTED';
+        } else if (appraisal.include_hr_review) {
+          const skipSelfHrApproval =
+            appraisal.employee_role_code === 'HR_ADMIN' &&
+            !(await this.hasAnotherActiveHrApprover(
+              client,
+              Number(appraisal.employee_id),
+            ));
+          nextStatus = skipSelfHrApproval ? 'HR_APPROVED' : 'MANAGER_REVIEWED';
+        } else {
+          nextStatus = 'HR_APPROVED';
+        }
       }
 
       await client.query(
@@ -385,6 +415,10 @@ export class EmployeeAppraisalsService {
              self_submitted_at = CASE
                WHEN $1::varchar IN ('SELF_SUBMITTED', 'MANAGER_REVIEWED', 'HR_APPROVED') THEN COALESCE(self_submitted_at, NOW())
                ELSE self_submitted_at
+             END,
+             hr_approved_at = CASE
+               WHEN $1::varchar = 'HR_APPROVED' THEN COALESCE(hr_approved_at, NOW())
+               ELSE hr_approved_at
              END,
              updated_at = NOW()
          WHERE id = $3`,
@@ -413,6 +447,7 @@ export class EmployeeAppraisalsService {
         `SELECT
            ea.*,
            emp.department_id AS employee_department_id,
+           emp.role_code AS employee_role_code,
            rs.min_value AS scale_min,
            rs.max_value AS scale_max,
            atpl.include_self_review,
@@ -551,9 +586,17 @@ export class EmployeeAppraisalsService {
             'Please provide manager ratings for all KRAs and competencies before submitting.',
           );
         }
-        nextStatus = appraisal.include_hr_review
-          ? 'MANAGER_REVIEWED'
-          : 'HR_APPROVED';
+        if (appraisal.include_hr_review) {
+          const skipSelfHrApproval =
+            appraisal.employee_role_code === 'HR_ADMIN' &&
+            !(await this.hasAnotherActiveHrApprover(
+              client,
+              Number(appraisal.employee_id),
+            ));
+          nextStatus = skipSelfHrApproval ? 'HR_APPROVED' : 'MANAGER_REVIEWED';
+        } else {
+          nextStatus = 'HR_APPROVED';
+        }
       }
 
       await client.query(
@@ -567,6 +610,10 @@ export class EmployeeAppraisalsService {
              manager_reviewed_at = CASE
                WHEN $1::varchar IN ('MANAGER_REVIEWED', 'HR_APPROVED') THEN COALESCE(manager_reviewed_at, NOW())
                ELSE manager_reviewed_at
+             END,
+             hr_approved_at = CASE
+               WHEN $1::varchar = 'HR_APPROVED' THEN COALESCE(hr_approved_at, NOW())
+               ELSE hr_approved_at
              END,
              updated_at = NOW()
          WHERE id = $7`,
@@ -624,6 +671,11 @@ export class EmployeeAppraisalsService {
           'Only HR Admin or Admin can approve appraisals',
         );
       }
+      if (perms.isEmployeeSelf) {
+        throw new ForbiddenException(
+          'You cannot approve your own appraisal',
+        );
+      }
       if (!perms.canHrApprove) {
         throw new ConflictException(
           `Appraisal ${appraisal.appraisal_code} cannot be HR-approved in status ${appraisal.status}`,
@@ -675,6 +727,91 @@ export class EmployeeAppraisalsService {
           payload?.hrRemarks?.trim() || null,
           appraisalId,
         ],
+      );
+
+      const rows = await this.fetchAppraisals(
+        `WHERE ea.id = $1`,
+        [appraisalId],
+        client,
+        actor,
+      );
+      return rows[0];
+    });
+  }
+
+  async assignReviewer(
+    actor: PerformanceActor,
+    id: number,
+    payload: AssignAppraisalReviewerPayload,
+  ) {
+    const appraisalId = assertPositiveInt(id, 'appraisalId');
+
+    return this.db.withTransaction(async (client) => {
+      const lockRes = await client.query(
+        `SELECT
+           ea.*,
+           emp.department_id AS employee_department_id,
+           atpl.include_self_review,
+           atpl.include_manager_review,
+           atpl.include_hr_review
+         FROM employee_appraisals ea
+         JOIN employees emp ON emp.id = ea.employee_id
+         JOIN appraisal_templates atpl ON atpl.id = ea.appraisal_template_id
+         WHERE ea.id = $1
+         FOR UPDATE OF ea`,
+        [appraisalId],
+      );
+      const appraisal = lockRes.rows[0];
+      if (!appraisal) {
+        throw new NotFoundException(`Employee appraisal #${appraisalId} not found`);
+      }
+
+      const perms = getEmployeeAppraisalPermissions(actor, appraisal);
+      if (!perms.isHrOrAdmin) {
+        throw new ForbiddenException(
+          'Only HR Admin or Admin can assign an appraisal reviewer',
+        );
+      }
+
+      if (
+        appraisal.status !== 'DRAFT' &&
+        appraisal.status !== 'PENDING_SELF' &&
+        appraisal.status !== 'SELF_SUBMITTED'
+      ) {
+        throw new ConflictException(
+          `Reviewer cannot be changed after manager review in status ${appraisal.status}`,
+        );
+      }
+
+      let nextReviewerId: number | null = null;
+      if (
+        payload?.reviewerId !== undefined &&
+        payload?.reviewerId !== null &&
+        (payload.reviewerId as unknown) !== ''
+      ) {
+        nextReviewerId = assertPositiveInt(payload.reviewerId, 'reviewerId');
+        if (nextReviewerId === Number(appraisal.employee_id)) {
+          throw new BadRequestException(
+            'An employee cannot be assigned as their own reviewer',
+          );
+        }
+        const revRes = await client.query(
+          `SELECT id, is_active, status FROM employees WHERE id = $1`,
+          [nextReviewerId],
+        );
+        const rev = revRes.rows[0];
+        if (!rev || !rev.is_active || rev.status === 'INACTIVE') {
+          throw new BadRequestException(
+            `Reviewer employee #${nextReviewerId} not found or inactive`,
+          );
+        }
+      }
+
+      await client.query(
+        `UPDATE employee_appraisals
+         SET reviewer_id = $1, updated_at = NOW()
+         WHERE id = $2`,
+        [nextReviewerId, appraisalId],
       );
 
       const rows = await this.fetchAppraisals(

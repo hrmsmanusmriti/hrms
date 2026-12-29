@@ -24,11 +24,12 @@ import {
 } from '../performance.permissions';
 import {
   CreateAssignmentPayload,
+  UpdateAssignmentPayload,
   UpdateAssignmentStatusPayload,
   UpdateAssignmentTargetsPayload,
   UpdateTaskProgressPayload,
 } from '../performance.types';
-import { assertPositiveInt } from '../performance.utils';
+import { assertPositiveInt, toIsoDateOnly } from '../performance.utils';
 
 @Injectable()
 export class KraAssignmentsService {
@@ -1163,6 +1164,178 @@ export class KraAssignmentsService {
           payload?.employeeRemarks?.trim() || null,
           payload?.managerRemarks?.trim() || null,
           payload?.hrRemarks?.trim() || null,
+          assignmentId,
+        ],
+      );
+
+      const updatedRows = await this.fetchAssignmentRows(
+        `WHERE ka.id = $1`,
+        [assignmentId],
+        client,
+        actor,
+      );
+      return updatedRows[0];
+    });
+  }
+
+  async updateAssignment(
+    actor: PerformanceActor,
+    id: number,
+    payload: UpdateAssignmentPayload,
+  ) {
+    const assignmentId = assertPositiveInt(id, 'assignmentId');
+    const allowedKeys = new Set([
+      'reviewerEmployeeId',
+      'reviewCycle',
+      'periodStart',
+      'periodEnd',
+      'dueDate',
+      'hrRemarks',
+    ]);
+    const disallowedKeys = Object.keys(payload ?? {}).filter(
+      (k) => !allowedKeys.has(k),
+    );
+    if (disallowedKeys.length > 0) {
+      throw new ForbiddenException(
+        `Unauthorized fields cannot be modified here: ${disallowedKeys.join(', ')}`,
+      );
+    }
+
+    return this.db.withTransaction(async (client) => {
+      const lockRes = await client.query(
+        `SELECT ka.*, emp.department_id AS employee_department_id
+         FROM kra_assignments ka
+         JOIN employees emp ON emp.id = ka.employee_id
+         WHERE ka.id = $1
+         FOR UPDATE OF ka`,
+        [assignmentId],
+      );
+      const existing = lockRes.rows[0];
+      if (!existing) {
+        throw new NotFoundException(`KRA assignment #${assignmentId} not found`);
+      }
+
+      const perms = getKraAssignmentPermissions(actor, existing);
+      if (!perms.isHrOrAdmin) {
+        throw new ForbiddenException(
+          'Only HR Admin or Admin can edit assignment details',
+        );
+      }
+      if (perms.isFrozen) {
+        throw new ConflictException(
+          `Assignment ${existing.assignment_code} cannot be edited in status ${existing.status}`,
+        );
+      }
+
+      const reviewCycle =
+        payload?.reviewCycle !== undefined
+          ? String(payload.reviewCycle).trim()
+          : String(existing.review_cycle).trim();
+      if (reviewCycle.length < 2 || reviewCycle.length > 60) {
+        throw new BadRequestException(
+          'reviewCycle must be between 2 and 60 characters',
+        );
+      }
+
+      const periodStart = parseStrictIsoDate(
+        payload?.periodStart ?? toIsoDateOnly(existing.period_start),
+        'periodStart',
+      );
+      const periodEnd = parseStrictIsoDate(
+        payload?.periodEnd ?? toIsoDateOnly(existing.period_end),
+        'periodEnd',
+      );
+      const dueDate = parseStrictIsoDate(
+        payload?.dueDate ?? toIsoDateOnly(existing.due_date),
+        'dueDate',
+      );
+
+      if (periodEnd < periodStart) {
+        throw new BadRequestException(
+          'periodEnd must be on or after periodStart',
+        );
+      }
+      if (dueDate < periodStart) {
+        throw new BadRequestException(
+          'dueDate must be on or after periodStart',
+        );
+      }
+
+      let reviewerEmployeeId: number | null =
+        existing.reviewer_employee_id !== null &&
+        existing.reviewer_employee_id !== undefined
+          ? Number(existing.reviewer_employee_id)
+          : null;
+
+      if (payload?.reviewerEmployeeId !== undefined) {
+        if (
+          payload.reviewerEmployeeId === null ||
+          (payload.reviewerEmployeeId as unknown) === ''
+        ) {
+          reviewerEmployeeId = null;
+        } else {
+          reviewerEmployeeId = assertPositiveInt(
+            payload.reviewerEmployeeId,
+            'reviewerEmployeeId',
+          );
+          if (reviewerEmployeeId === Number(existing.employee_id)) {
+            throw new BadRequestException(
+              'An employee cannot be assigned as their own reviewer',
+            );
+          }
+          const revRes = await client.query(
+            `SELECT id, is_active, status FROM employees WHERE id = $1`,
+            [reviewerEmployeeId],
+          );
+          const rev = revRes.rows[0];
+          if (!rev || !rev.is_active || rev.status === 'INACTIVE') {
+            throw new BadRequestException(
+              `Reviewer employee #${reviewerEmployeeId} not found or inactive`,
+            );
+          }
+        }
+      }
+
+      if (existing.template_id) {
+        const dupRes = await client.query(
+          `SELECT id, assignment_code
+           FROM kra_assignments
+           WHERE employee_id = $1
+             AND template_id = $2
+             AND LOWER(TRIM(review_cycle)) = LOWER(TRIM($3))
+             AND status <> 'CANCELLED'
+             AND id <> $4`,
+          [existing.employee_id, existing.template_id, reviewCycle, assignmentId],
+        );
+        if (dupRes.rows[0]) {
+          throw new ConflictException(
+            `Employee already has another active assignment (${dupRes.rows[0].assignment_code}) for this template in cycle "${reviewCycle}"`,
+          );
+        }
+      }
+
+      const hrRemarks =
+        payload?.hrRemarks !== undefined
+          ? payload.hrRemarks?.trim() || null
+          : existing.hr_remarks;
+
+      await client.query(
+        `UPDATE kra_assignments
+         SET reviewer_employee_id = $1,
+             review_cycle = $2,
+             period_start = $3,
+             period_end = $4,
+             due_date = $5,
+             hr_remarks = $6,
+             updated_at = NOW()
+         WHERE id = $7`,
+        [
+          reviewerEmployeeId,
+          reviewCycle,
+          periodStart,
+          periodEnd,
+          dueDate,
+          hrRemarks,
           assignmentId,
         ],
       );
