@@ -10,7 +10,11 @@ import {
   Req,
 } from '@nestjs/common';
 import { RequireRoles } from '../../auth/auth.guards';
-import { CreateAppraisalCyclePayload, LaunchCyclePayload } from '../performance.types';
+import {
+  CreateAppraisalCyclePayload,
+  LaunchCyclePayload,
+  UpdateAppraisalCyclePayload,
+} from '../performance.types';
 import { AppraisalCyclesService } from './appraisal-cycles.service';
 
 @Controller('performance/cycles')
@@ -23,10 +27,25 @@ export class AppraisalCyclesController {
     return this.appraisalCyclesService.listCycles({ status });
   }
 
+  @RequireRoles('HR_ADMIN', 'ADMIN', 'DEPT_MANAGER')
+  @Get(':id')
+  getCycle(@Param('id', ParseIntPipe) id: number) {
+    return this.appraisalCyclesService.getCycleById(id);
+  }
+
   @RequireRoles('HR_ADMIN', 'ADMIN')
   @Post()
   createCycle(@Req() req: any, @Body() body: CreateAppraisalCyclePayload) {
     return this.appraisalCyclesService.createCycle(req.user, body);
+  }
+
+  @RequireRoles('HR_ADMIN', 'ADMIN')
+  @Patch(':id')
+  updateCycle(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: UpdateAppraisalCyclePayload,
+  ) {
+    return this.appraisalCyclesService.updateCycle(id, body);
   }
 
   @RequireRoles('HR_ADMIN', 'ADMIN')

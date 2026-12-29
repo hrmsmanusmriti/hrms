@@ -2,30 +2,35 @@ import { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import {
   CalendarClock,
-  CheckCircle2,
   CircleAlert,
   CircleCheckBig,
+  Eye,
   Info,
   Lock,
+  Pencil,
   Play,
   Plus,
+  Save,
   X,
 } from "lucide-react";
 
 import { formatDate } from "../data/kraTemplates";
 import {
   FALLBACK_LABELS,
+  formatAppraisalStatus,
   formatCycleStatus,
   formatRoleLabel,
 } from "../utils/performanceLabels";
 import {
   closeAppraisalCycle,
   createAppraisalCycle,
+  fetchAppraisalCycleById,
   fetchAppraisalCycles,
   fetchAppraisalTemplates,
   fetchAssignableEmployees,
   getApiErrorMessage,
   launchAppraisalCycle,
+  updateAppraisalCycle,
 } from "../services/performanceApi";
 import buttonStyles from "../components/Buttons.module.css";
 import Modal from "../components/Modal";
@@ -41,6 +46,452 @@ function plusDaysIso(days) {
   const d = new Date();
   d.setDate(d.getDate() + days);
   return d.toISOString().slice(0, 10);
+}
+
+function toDateInputValue(value) {
+  if (!value) return "";
+  return String(value).slice(0, 10);
+}
+
+function CycleDetailsModal({ cycle, canManage, onClose, onEdit }) {
+  const [details, setDetails] = useState(cycle);
+  const [loadingDetails, setLoadingDetails] = useState(true);
+  const [detailError, setDetailError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchAppraisalCycleById(cycle.id)
+      .then((data) => {
+        if (!cancelled && data) {
+          setDetails(data);
+          setDetailError("");
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setDetailError(
+            getApiErrorMessage(err, "Unable to load cycle participants."),
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingDetails(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [cycle.id]);
+
+  const participants = Array.isArray(details?.appraisals)
+    ? details.appraisals
+    : [];
+  const canEditCycle =
+    canManage && details.status !== "CLOSED" && details.status !== "CANCELLED";
+
+  return (
+    <Modal
+      title={details.cycleName}
+      subtitle={`${details.cycleCode} · ${details.appraisalTemplateName}`}
+      icon={CalendarClock}
+      size="large"
+      onClose={onClose}
+      footer={
+        <>
+          <button
+            type="button"
+            className={`${buttonStyles.button} ${buttonStyles.secondary}`}
+            onClick={onClose}
+          >
+            Close
+          </button>
+          {canEditCycle ? (
+            <button
+              type="button"
+              className={`${buttonStyles.button} ${buttonStyles.primary}`}
+              onClick={() => onEdit(details)}
+            >
+              <Pencil size={15} />
+              Edit Cycle
+            </button>
+          ) : null}
+        </>
+      }
+    >
+      <div className={styles.summaryGrid}>
+        <div className={styles.summaryCard}>
+          <span>Status</span>
+          <strong>{formatCycleStatus(details.status)}</strong>
+        </div>
+        <div className={styles.summaryCard}>
+          <span>Weight Split</span>
+          <strong>
+            {details.kraWeightage}% KRA · {details.competencyWeightage}% Comp
+          </strong>
+        </div>
+        <div className={styles.summaryCard}>
+          <span>KRA Period Window</span>
+          <strong>
+            {formatDate(details.kraPeriodStart)} –{" "}
+            {formatDate(details.kraPeriodEnd)}
+          </strong>
+        </div>
+        <div className={styles.summaryCard}>
+          <span>Completion</span>
+          <strong>
+            {details.completedCount} / {details.appraisalCount} completed
+          </strong>
+        </div>
+      </div>
+
+      <div className={styles.stepSection}>
+        <div className={styles.stepHeader}>
+          <div>
+            <h3 className={styles.stepTitle}>Schedule & Rules</h3>
+            <p className={styles.stepHint}>
+              Deadlines and missing KRA assignment policy for this cycle.
+            </p>
+          </div>
+        </div>
+        <div className={styles.formGrid}>
+          <div className={styles.boxSubtle}>
+            <strong>Employee Self-Review Due:</strong>{" "}
+            {formatDate(details.selfReviewDeadline)}
+          </div>
+          <div className={styles.boxSubtle}>
+            <strong>Manager Review Due:</strong>{" "}
+            {formatDate(details.managerReviewDeadline)}
+          </div>
+          <div className={styles.boxSubtle}>
+            <strong>HR Calibration Due:</strong>{" "}
+            {formatDate(details.hrCalibrationDeadline)}
+          </div>
+          <div className={styles.boxSubtle}>
+            <strong>Missing KRA Policy:</strong>{" "}
+            {FALLBACK_LABELS[details.missingKraFallback] ||
+              details.missingKraFallback}
+          </div>
+        </div>
+      </div>
+
+      <div className={styles.stepSection}>
+        <div className={styles.stepHeader}>
+          <div>
+            <h3 className={styles.stepTitle}>Stage Progress & Participants</h3>
+            <p className={styles.stepHint}>
+              Pending Self: {details.pendingSelfCount} · Manager Review:{" "}
+              {details.selfSubmittedCount} · HR Approval:{" "}
+              {details.managerReviewedCount} · Acknowledgment:{" "}
+              {details.hrApprovedCount} · Completed: {details.completedCount}
+            </p>
+          </div>
+        </div>
+
+        {detailError ? (
+          <div className={styles.errorNotice} role="alert">
+            <CircleAlert size={16} />
+            <span>{detailError}</span>
+          </div>
+        ) : null}
+
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th>Appraisal</th>
+                <th>Employee</th>
+                <th>Reviewer</th>
+                <th>KRA Goals</th>
+                <th>Status</th>
+                <th>Final Score</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loadingDetails ? (
+                <tr>
+                  <td colSpan={6} className={styles.emptyCell}>
+                    Loading participants...
+                  </td>
+                </tr>
+              ) : participants.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className={styles.emptyCell}>
+                    {details.status === "DRAFT"
+                      ? "Draft cycle has not been launched yet."
+                      : "No employee appraisals generated for this cycle."}
+                  </td>
+                </tr>
+              ) : (
+                participants.map((item) => (
+                  <tr key={item.id}>
+                    <td>
+                      <div className={styles.primaryText}>
+                        {item.appraisalCode}
+                      </div>
+                    </td>
+                    <td>
+                      <div className={styles.primaryText}>
+                        {item.employeeName}
+                      </div>
+                      <div className={styles.secondaryText}>
+                        {item.employeeCode}
+                        {item.departmentName ? ` · ${item.departmentName}` : ""}
+                      </div>
+                    </td>
+                    <td>{item.reviewerName || "HR / Unassigned"}</td>
+                    <td>
+                      <span
+                        className={`${styles.pill} ${
+                          item.hasKraAssignment ? styles.pillGreen : ""
+                        }`}
+                      >
+                        {item.hasKraAssignment ? "Linked" : "Competency Only"}
+                      </span>
+                    </td>
+                    <td>
+                      <span
+                        className={`${styles.pill} ${
+                          item.status === "COMPLETED"
+                            ? styles.pillGreen
+                            : styles.pillAmber
+                        }`}
+                      >
+                        {formatAppraisalStatus(item.status)}
+                      </span>
+                    </td>
+                    <td>
+                      {item.finalScore !== null && item.finalScore !== undefined
+                        ? `${item.finalScore} / ${details.ratingScaleMax}`
+                        : "—"}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+function EditCycleModal({ cycle, appraisalTemplates, onClose, onSaved }) {
+  const isDraft = cycle.status === "DRAFT";
+  const [cycleName, setCycleName] = useState(cycle.cycleName || "");
+  const [appraisalTemplateId, setAppraisalTemplateId] = useState(
+    cycle.appraisalTemplateId ? String(cycle.appraisalTemplateId) : "",
+  );
+  const [kraPeriodStart, setKraPeriodStart] = useState(() =>
+    toDateInputValue(cycle.kraPeriodStart),
+  );
+  const [kraPeriodEnd, setKraPeriodEnd] = useState(() =>
+    toDateInputValue(cycle.kraPeriodEnd),
+  );
+  const [selfReviewDeadline, setSelfReviewDeadline] = useState(() =>
+    toDateInputValue(cycle.selfReviewDeadline),
+  );
+  const [managerReviewDeadline, setManagerReviewDeadline] = useState(() =>
+    toDateInputValue(cycle.managerReviewDeadline),
+  );
+  const [hrCalibrationDeadline, setHrCalibrationDeadline] = useState(() =>
+    toDateInputValue(cycle.hrCalibrationDeadline),
+  );
+  const [missingKraFallback, setMissingKraFallback] = useState(
+    cycle.missingKraFallback || "COMPETENCY_ONLY",
+  );
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setFormError("");
+    setSaving(true);
+    try {
+      const payload = isDraft
+        ? {
+            cycleName: cycleName.trim(),
+            appraisalTemplateId: Number(appraisalTemplateId),
+            kraPeriodStart,
+            kraPeriodEnd,
+            selfReviewDeadline,
+            managerReviewDeadline,
+            hrCalibrationDeadline,
+            missingKraFallback,
+          }
+        : {
+            cycleName: cycleName.trim(),
+            selfReviewDeadline,
+            managerReviewDeadline,
+            hrCalibrationDeadline,
+          };
+      const updated = await updateAppraisalCycle(cycle.id, payload);
+      onSaved(updated);
+    } catch (err) {
+      setFormError(getApiErrorMessage(err, "Unable to update appraisal cycle."));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal
+      title={`Edit Cycle · ${cycle.cycleCode}`}
+      subtitle={
+        isDraft
+          ? "Draft cycle: all cycle settings and deadlines can be updated before launch."
+          : "Active cycle: update cycle name or review deadlines."
+      }
+      icon={Pencil}
+      size="large"
+      onClose={onClose}
+      footer={
+        <>
+          <button
+            type="button"
+            className={`${buttonStyles.button} ${buttonStyles.secondary}`}
+            onClick={onClose}
+            disabled={saving}
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            form="edit-cycle-form"
+            className={`${buttonStyles.button} ${buttonStyles.primary}`}
+            disabled={saving}
+          >
+            <Save size={15} />
+            {saving ? "Saving..." : "Save Changes"}
+          </button>
+        </>
+      }
+    >
+      <form id="edit-cycle-form" onSubmit={handleSubmit}>
+        {!isDraft ? (
+          <div className={styles.guideBanner}>
+            <Info size={16} style={{ flexShrink: 0, marginTop: "2px" }} />
+            <span>
+              Appraisal Template, KRA Period Window, and Missing KRA Policy are
+              locked because employee appraisal forms are already generated.
+            </span>
+          </div>
+        ) : null}
+
+        {formError ? (
+          <div className={styles.errorNotice} role="alert">
+            <CircleAlert size={16} />
+            <span>{formError}</span>
+          </div>
+        ) : null}
+
+        <div className={styles.stepSection}>
+          <div className={styles.formGrid}>
+            <div className={styles.field}>
+              <label htmlFor="edit-cyc-name">Cycle Name *</label>
+              <input
+                id="edit-cyc-name"
+                type="text"
+                value={cycleName}
+                onChange={(e) => setCycleName(e.target.value)}
+                maxLength={100}
+                required
+              />
+            </div>
+
+            <div className={styles.field}>
+              <label htmlFor="edit-cyc-tpl">Appraisal Template *</label>
+              <select
+                id="edit-cyc-tpl"
+                value={appraisalTemplateId}
+                onChange={(e) => setAppraisalTemplateId(e.target.value)}
+                disabled={!isDraft}
+              >
+                {appraisalTemplates.map((tpl) => (
+                  <option key={tpl.id} value={tpl.id}>
+                    {tpl.name} ({tpl.kraWeightage}% KRA / {tpl.competencyWeightage}
+                    % Comp)
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className={styles.field}>
+              <label htmlFor="edit-cyc-k-start">KRA Period Start *</label>
+              <input
+                id="edit-cyc-k-start"
+                type="date"
+                value={kraPeriodStart}
+                onChange={(e) => setKraPeriodStart(e.target.value)}
+                disabled={!isDraft}
+                required
+              />
+            </div>
+
+            <div className={styles.field}>
+              <label htmlFor="edit-cyc-k-end">KRA Period End *</label>
+              <input
+                id="edit-cyc-k-end"
+                type="date"
+                value={kraPeriodEnd}
+                onChange={(e) => setKraPeriodEnd(e.target.value)}
+                disabled={!isDraft}
+                required
+              />
+            </div>
+
+            <div className={styles.field}>
+              <label htmlFor="edit-cyc-self-dl">Employee Self-Review Due *</label>
+              <input
+                id="edit-cyc-self-dl"
+                type="date"
+                value={selfReviewDeadline}
+                onChange={(e) => setSelfReviewDeadline(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className={styles.field}>
+              <label htmlFor="edit-cyc-mgr-dl">Manager Review Due *</label>
+              <input
+                id="edit-cyc-mgr-dl"
+                type="date"
+                value={managerReviewDeadline}
+                onChange={(e) => setManagerReviewDeadline(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className={styles.field}>
+              <label htmlFor="edit-cyc-hr-dl">HR Calibration Due *</label>
+              <input
+                id="edit-cyc-hr-dl"
+                type="date"
+                value={hrCalibrationDeadline}
+                onChange={(e) => setHrCalibrationDeadline(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className={styles.field}>
+              <label htmlFor="edit-cyc-fallback">If Employee Has No KRAs</label>
+              <select
+                id="edit-cyc-fallback"
+                value={missingKraFallback}
+                onChange={(e) => setMissingKraFallback(e.target.value)}
+                disabled={!isDraft}
+              >
+                <option value="COMPETENCY_ONLY">
+                  {FALLBACK_LABELS.COMPETENCY_ONLY}
+                </option>
+                <option value="BLOCK_IF_MISSING">
+                  {FALLBACK_LABELS.BLOCK_IF_MISSING}
+                </option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </form>
+    </Modal>
+  );
 }
 
 function CreateCycleModal({ appraisalTemplates, employees, onClose, onSaved }) {
@@ -482,6 +933,8 @@ function AppraisalCycles() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [showCreate, setShowCreate] = useState(false);
+  const [viewCycle, setViewCycle] = useState(null);
+  const [editCycle, setEditCycle] = useState(null);
   const [busyId, setBusyId] = useState(null);
 
   useEffect(() => {
@@ -566,6 +1019,15 @@ function AppraisalCycles() {
     } finally {
       setBusyId(null);
     }
+  };
+
+  const handleUpdatedCycle = (updated) => {
+    setCycles((prev) =>
+      prev.map((c) => (c.id === updated.id ? updated : c)),
+    );
+    setEditCycle(null);
+    setError("");
+    setNotice(`Cycle "${updated.cycleName}" updated.`);
   };
 
   return (
@@ -697,6 +1159,25 @@ function AppraisalCycles() {
                     </td>
                     <td>
                       <div className={styles.actionsCell}>
+                        <button
+                          type="button"
+                          className={`${buttonStyles.button} ${buttonStyles.secondary}`}
+                          onClick={() => setViewCycle(c)}
+                        >
+                          <Eye size={14} />
+                          View
+                        </button>
+                        {canManage &&
+                        (c.status === "DRAFT" || c.status === "ACTIVE") ? (
+                          <button
+                            type="button"
+                            className={`${buttonStyles.button} ${buttonStyles.secondary}`}
+                            onClick={() => setEditCycle(c)}
+                          >
+                            <Pencil size={14} />
+                            Edit
+                          </button>
+                        ) : null}
                         {canManage && c.status === "DRAFT" ? (
                           <button
                             type="button"
@@ -719,11 +1200,6 @@ function AppraisalCycles() {
                             Close
                           </button>
                         ) : null}
-                        {c.status === "CLOSED" ? (
-                          <span className={styles.pill}>
-                            <CheckCircle2 size={12} /> Closed
-                          </span>
-                        ) : null}
                       </div>
                     </td>
                   </tr>
@@ -740,6 +1216,27 @@ function AppraisalCycles() {
           employees={employees}
           onClose={() => setShowCreate(false)}
           onSaved={handleCreated}
+        />
+      ) : null}
+
+      {viewCycle ? (
+        <CycleDetailsModal
+          cycle={viewCycle}
+          canManage={canManage}
+          onClose={() => setViewCycle(null)}
+          onEdit={(selected) => {
+            setViewCycle(null);
+            setEditCycle(selected);
+          }}
+        />
+      ) : null}
+
+      {canManage && editCycle ? (
+        <EditCycleModal
+          cycle={editCycle}
+          appraisalTemplates={appraisalTemplates}
+          onClose={() => setEditCycle(null)}
+          onSaved={handleUpdatedCycle}
         />
       ) : null}
     </main>

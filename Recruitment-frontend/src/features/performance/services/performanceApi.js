@@ -183,8 +183,18 @@ export async function fetchAppraisalCycles(filters = {}) {
   return Array.isArray(data) ? data : [];
 }
 
+export async function fetchAppraisalCycleById(id) {
+  const { data } = await http.get(`/performance/cycles/${id}`);
+  return data;
+}
+
 export async function createAppraisalCycle(payload) {
   const { data } = await http.post("/performance/cycles", payload);
+  return data;
+}
+
+export async function updateAppraisalCycle(id, payload) {
+  const { data } = await http.patch(`/performance/cycles/${id}`, payload);
   return data;
 }
 

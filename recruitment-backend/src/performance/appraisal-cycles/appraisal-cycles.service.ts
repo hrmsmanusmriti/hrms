@@ -16,8 +16,22 @@ import { parseStrictIsoDate } from '../../common/recruitment.constants';
 import { DatabaseService } from '../../database/database.service';
 import { AppraisalTemplatesService } from '../appraisal-templates/appraisal-templates.service';
 import { PerformanceActor } from '../performance.permissions';
-import { CreateAppraisalCyclePayload, LaunchCyclePayload } from '../performance.types';
+import {
+  CreateAppraisalCyclePayload,
+  LaunchCyclePayload,
+  UpdateAppraisalCyclePayload,
+} from '../performance.types';
 import { assertPositiveInt } from '../performance.utils';
+
+function toIsoDateOnly(value: any): string {
+  if (value instanceof Date) {
+    const y = value.getFullYear();
+    const m = String(value.getMonth() + 1).padStart(2, '0');
+    const d = String(value.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+  return String(value ?? '').slice(0, 10);
+}
 
 @Injectable()
 export class AppraisalCyclesService {
@@ -96,6 +110,212 @@ export class AppraisalCyclesService {
     const whereClause =
       conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
     return this.fetchCycles(whereClause, params);
+  }
+
+  async getCycleById(id: number) {
+    const cycleId = assertPositiveInt(id, 'cycleId');
+    const rows = await this.fetchCycles(`WHERE ac.id = $1`, [cycleId]);
+    if (!rows[0]) {
+      throw new NotFoundException(`Appraisal cycle #${cycleId} not found`);
+    }
+
+    const appraisalsRes = await this.db.query(
+      `SELECT
+         ea.id,
+         ea.appraisal_code,
+         ea.employee_id,
+         emp.employee_code,
+         TRIM(emp.full_name) AS employee_name,
+         dept.name AS department_name,
+         TRIM(rev.full_name) AS reviewer_name,
+         ea.kra_assignment_id,
+         ea.status,
+         ea.final_score,
+         ea.final_rating_band
+       FROM employee_appraisals ea
+       JOIN employees emp ON emp.id = ea.employee_id
+       LEFT JOIN departments dept ON dept.id = emp.department_id
+       LEFT JOIN employees rev ON rev.id = ea.reviewer_id
+       WHERE ea.cycle_id = $1
+       ORDER BY ea.id ASC`,
+      [cycleId],
+    );
+
+    return {
+      ...rows[0],
+      appraisals: appraisalsRes.rows.map((a) => ({
+        id: Number(a.id),
+        appraisalCode: a.appraisal_code,
+        employeeId: Number(a.employee_id),
+        employeeCode: a.employee_code,
+        employeeName: a.employee_name,
+        departmentName: a.department_name ?? null,
+        reviewerName: a.reviewer_name ?? null,
+        hasKraAssignment: a.kra_assignment_id !== null,
+        status: a.status,
+        finalScore: a.final_score !== null ? Number(a.final_score) : null,
+        finalRatingBand: a.final_rating_band ?? null,
+      })),
+    };
+  }
+
+  async updateCycle(id: number, payload: UpdateAppraisalCyclePayload) {
+    const cycleId = assertPositiveInt(id, 'cycleId');
+
+    return this.db.withTransaction(async (client) => {
+      const lockRes = await client.query(
+        `SELECT * FROM appraisal_cycles WHERE id = $1 FOR UPDATE`,
+        [cycleId],
+      );
+      const existing = lockRes.rows[0];
+      if (!existing) {
+        throw new NotFoundException(`Appraisal cycle #${cycleId} not found`);
+      }
+
+      if (existing.status === 'CLOSED' || existing.status === 'CANCELLED') {
+        throw new ConflictException(
+          `Cycle ${existing.cycle_code} cannot be edited in status ${existing.status}.`,
+        );
+      }
+
+      const nextCycleName =
+        payload?.cycleName !== undefined
+          ? String(payload.cycleName).trim()
+          : String(existing.cycle_name).trim();
+      if (nextCycleName.length < 3 || nextCycleName.length > 100) {
+        throw new BadRequestException(
+          'cycleName must be between 3 and 100 characters.',
+        );
+      }
+
+      const dupRes = await client.query(
+        `SELECT id FROM appraisal_cycles
+         WHERE LOWER(TRIM(cycle_name)) = LOWER(TRIM($1)) AND id <> $2`,
+        [nextCycleName, cycleId],
+      );
+      if (dupRes.rows[0]) {
+        throw new ConflictException(
+          `Appraisal cycle "${nextCycleName}" already exists.`,
+        );
+      }
+
+      const selfReviewDeadline = parseStrictIsoDate(
+        payload?.selfReviewDeadline ?? toIsoDateOnly(existing.self_review_deadline),
+        'selfReviewDeadline',
+      );
+      const managerReviewDeadline = parseStrictIsoDate(
+        payload?.managerReviewDeadline ??
+          toIsoDateOnly(existing.manager_review_deadline),
+        'managerReviewDeadline',
+      );
+      const hrCalibrationDeadline = parseStrictIsoDate(
+        payload?.hrCalibrationDeadline ??
+          toIsoDateOnly(existing.hr_calibration_deadline),
+        'hrCalibrationDeadline',
+      );
+
+      const isDraft = existing.status === 'DRAFT';
+      const existingTemplateId = Number(existing.appraisal_template_id);
+      const existingPeriodStart = toIsoDateOnly(existing.kra_period_start);
+      const existingPeriodEnd = toIsoDateOnly(existing.kra_period_end);
+      const existingFallback = String(
+        existing.missing_kra_fallback || 'COMPETENCY_ONLY',
+      ) as MissingKraFallback;
+
+      let appraisalTemplateId = existingTemplateId;
+      let kraPeriodStart = existingPeriodStart;
+      let kraPeriodEnd = existingPeriodEnd;
+      let missingKraFallback = existingFallback;
+
+      if (isDraft) {
+        if (payload?.appraisalTemplateId !== undefined) {
+          appraisalTemplateId = assertPositiveInt(
+            payload.appraisalTemplateId,
+            'appraisalTemplateId',
+          );
+          const tplRes = await client.query(
+            `SELECT id FROM appraisal_templates WHERE id = $1`,
+            [appraisalTemplateId],
+          );
+          if (!tplRes.rows[0]) {
+            throw new NotFoundException(
+              `Appraisal template #${appraisalTemplateId} not found`,
+            );
+          }
+        }
+        kraPeriodStart = parseStrictIsoDate(
+          payload?.kraPeriodStart ?? existingPeriodStart,
+          'kraPeriodStart',
+        );
+        kraPeriodEnd = parseStrictIsoDate(
+          payload?.kraPeriodEnd ?? existingPeriodEnd,
+          'kraPeriodEnd',
+        );
+        if (kraPeriodEnd < kraPeriodStart) {
+          throw new BadRequestException(
+            'kraPeriodEnd must be on or after kraPeriodStart.',
+          );
+        }
+        if (payload?.missingKraFallback !== undefined) {
+          missingKraFallback = String(payload.missingKraFallback)
+            .trim()
+            .toUpperCase() as MissingKraFallback;
+          if (!ALLOWED_MISSING_KRA_FALLBACKS.includes(missingKraFallback)) {
+            throw new BadRequestException(
+              `missingKraFallback must be one of: ${ALLOWED_MISSING_KRA_FALLBACKS.join(', ')}`,
+            );
+          }
+        }
+      } else {
+        const changedTemplate =
+          payload?.appraisalTemplateId !== undefined &&
+          Number(payload.appraisalTemplateId) !== existingTemplateId;
+        const changedStart =
+          payload?.kraPeriodStart !== undefined &&
+          toIsoDateOnly(payload.kraPeriodStart) !== existingPeriodStart;
+        const changedEnd =
+          payload?.kraPeriodEnd !== undefined &&
+          toIsoDateOnly(payload.kraPeriodEnd) !== existingPeriodEnd;
+        const changedFallback =
+          payload?.missingKraFallback !== undefined &&
+          String(payload.missingKraFallback).trim().toUpperCase() !==
+            existingFallback;
+
+        if (changedTemplate || changedStart || changedEnd || changedFallback) {
+          throw new BadRequestException(
+            'Template, KRA period window, and missing KRA rule cannot be changed after launch. Only cycle name and deadlines can be edited.',
+          );
+        }
+      }
+
+      await client.query(
+        `UPDATE appraisal_cycles
+         SET cycle_name = $1,
+             appraisal_template_id = $2,
+             kra_period_start = $3,
+             kra_period_end = $4,
+             self_review_deadline = $5,
+             manager_review_deadline = $6,
+             hr_calibration_deadline = $7,
+             missing_kra_fallback = $8,
+             updated_at = NOW()
+         WHERE id = $9`,
+        [
+          nextCycleName,
+          appraisalTemplateId,
+          kraPeriodStart,
+          kraPeriodEnd,
+          selfReviewDeadline,
+          managerReviewDeadline,
+          hrCalibrationDeadline,
+          missingKraFallback,
+          cycleId,
+        ],
+      );
+
+      const updatedRows = await this.fetchCycles(`WHERE ac.id = $1`, [cycleId], client);
+      return updatedRows[0];
+    });
   }
 
   async createCycle(

@@ -112,6 +112,17 @@ export interface CreateAppraisalCyclePayload {
   employeeIds?: number[];
 }
 
+export interface UpdateAppraisalCyclePayload {
+  cycleName?: string;
+  appraisalTemplateId?: number;
+  kraPeriodStart?: string;
+  kraPeriodEnd?: string;
+  selfReviewDeadline?: string;
+  managerReviewDeadline?: string;
+  hrCalibrationDeadline?: string;
+  missingKraFallback?: string;
+}
+
 export interface LaunchCyclePayload {
   employeeIds?: number[];
   applyToAll?: boolean;
