@@ -328,7 +328,7 @@ function PerformanceDashboard() {
           <button
             type="button"
             className={`${buttonStyles.button} ${buttonStyles.secondary}`}
-            onClick={() => navigate("/hr/performance/assignments")}
+            onClick={navigatetoassignments}
           >
             View All Assignments
           </button>
