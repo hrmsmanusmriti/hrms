@@ -216,3 +216,50 @@ export function getEmployeeAppraisalPermissions(appraisal, user) {
     canAcknowledge,
   };
 }
+
+export function getTemplateReviewerScope(template) {
+  const code = String(template?.templateCode || "").toLowerCase();
+  const role = String(template?.role || "").toLowerCase();
+  const name = String(template?.name || "").toLowerCase();
+  const dept = String(template?.department || "").toLowerCase();
+
+  if (
+    code === "tpl_hr_executive" ||
+    /\bhr\b/.test(role) ||
+    /\bhr\b/.test(name) ||
+    dept === "human resources"
+  ) {
+    return "HR";
+  }
+
+  if (
+    code === "tpl_manager" ||
+    role.includes("manager") ||
+    name.includes("manager") ||
+    dept === "management"
+  ) {
+    return "MANAGER";
+  }
+
+  return "STANDARD";
+}
+
+export function getEligibleReviewersForTemplate(
+  employees = [],
+  template = null,
+  excludedEmployeeIds = [],
+) {
+  const excluded = new Set(excludedEmployeeIds.map((id) => Number(id)));
+  const scope = getTemplateReviewerScope(template);
+  const allowedRoles =
+    scope === "HR"
+      ? ["ADMIN"]
+      : scope === "MANAGER"
+        ? ["ADMIN", "HR_ADMIN"]
+        : ["ADMIN", "HR_ADMIN", "DEPT_MANAGER"];
+
+  return employees.filter(
+    (emp) =>
+      !excluded.has(Number(emp.id)) && allowedRoles.includes(emp.roleCode),
+  );
+}

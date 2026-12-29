@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { CircleAlert, Info, Pencil, Save } from "lucide-react";
 
 import { formatAssignmentStatus, formatRoleLabel } from "../utils/performanceLabels";
+import { getEligibleReviewersForTemplate } from "../utils/performancePermissions";
 import {
   getApiErrorMessage,
   updateKraAssignment,
@@ -17,6 +18,7 @@ function toDateInputValue(value) {
 
 function EditKraAssignmentModal({
   assignment,
+  templates = [],
   employees = [],
   onClose,
   onUpdated,
@@ -38,11 +40,28 @@ function EditKraAssignmentModal({
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
 
+  const matchedTemplate = useMemo(
+    () =>
+      templates.find((tpl) => Number(tpl.id) === Number(assignment.templateId)) || {
+        name: assignment.templateName,
+        department: assignment.department,
+      },
+    [templates, assignment.templateId, assignment.templateName, assignment.department],
+  );
+
   const reviewerOptions = useMemo(
     () =>
-      employees.filter((emp) => Number(emp.id) !== Number(assignment.employeeId)),
-    [employees, assignment.employeeId],
+      getEligibleReviewersForTemplate(employees, matchedTemplate, [
+        assignment.employeeId,
+      ]),
+    [employees, matchedTemplate, assignment.employeeId],
   );
+
+  const effectiveReviewerId = reviewerOptions.some(
+    (emp) => String(emp.id) === String(reviewerEmployeeId),
+  )
+    ? reviewerEmployeeId
+    : "";
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -55,8 +74,8 @@ function EditKraAssignmentModal({
         periodStart,
         periodEnd,
         dueDate,
-        reviewerEmployeeId: reviewerEmployeeId
-          ? Number(reviewerEmployeeId)
+        reviewerEmployeeId: effectiveReviewerId
+          ? Number(effectiveReviewerId)
           : null,
         hrRemarks: hrRemarks.trim() || null,
       });
@@ -143,7 +162,7 @@ function EditKraAssignmentModal({
               <label htmlFor="edit-assign-reviewer">Reviewer / Manager</label>
               <select
                 id="edit-assign-reviewer"
-                value={reviewerEmployeeId}
+                value={effectiveReviewerId}
                 onChange={(e) => setReviewerEmployeeId(e.target.value)}
               >
                 <option value="">Unassigned (Department Manager)</option>

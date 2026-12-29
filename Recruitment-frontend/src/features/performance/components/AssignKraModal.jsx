@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { CircleAlert, Info, Plus, UserCheck } from "lucide-react";
 
 import { formatRoleLabel } from "../utils/performanceLabels";
+import { getEligibleReviewersForTemplate } from "../utils/performancePermissions";
 import {
   createKraAssignments,
   getApiErrorMessage,
@@ -40,6 +41,29 @@ function AssignKraModal({ templates, employees, onClose, onCreated }) {
   const [hrRemarks, setHrRemarks] = useState("");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+
+  const selectedTemplate = useMemo(
+    () =>
+      balancedTemplates.find((tpl) => String(tpl.id) === String(templateId)) ||
+      null,
+    [balancedTemplates, templateId],
+  );
+
+  const reviewerOptions = useMemo(
+    () =>
+      getEligibleReviewersForTemplate(
+        employees,
+        selectedTemplate,
+        selectedEmployeeIds,
+      ),
+    [employees, selectedTemplate, selectedEmployeeIds],
+  );
+
+  const effectiveReviewerId = reviewerOptions.some(
+    (emp) => String(emp.id) === String(reviewerEmployeeId),
+  )
+    ? reviewerEmployeeId
+    : "";
 
   const roles = useMemo(
     () =>
@@ -101,8 +125,8 @@ function AssignKraModal({ templates, employees, onClose, onCreated }) {
       const result = await createKraAssignments({
         templateId: Number(templateId),
         employeeIds: selectedEmployeeIds,
-        reviewerEmployeeId: reviewerEmployeeId
-          ? Number(reviewerEmployeeId)
+        reviewerEmployeeId: effectiveReviewerId
+          ? Number(effectiveReviewerId)
           : null,
         reviewCycle: reviewCycle.trim(),
         periodStart,
@@ -250,13 +274,13 @@ function AssignKraModal({ templates, employees, onClose, onCreated }) {
               </label>
               <select
                 id="assign-reviewer"
-                value={reviewerEmployeeId}
+                value={effectiveReviewerId}
                 onChange={(e) => setReviewerEmployeeId(e.target.value)}
               >
                 <option value="">
                   Auto-assign Reporting Manager (Recommended)
                 </option>
-                {employees.map((emp) => (
+                {reviewerOptions.map((emp) => (
                   <option key={emp.id} value={emp.id}>
                     {emp.fullName} ({formatRoleLabel(emp.roleCode)})
                   </option>

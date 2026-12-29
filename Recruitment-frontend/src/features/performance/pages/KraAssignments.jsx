@@ -357,6 +357,7 @@ function KraAssignments() {
       {canAssign && editTarget ? (
         <EditKraAssignmentModal
           assignment={editTarget}
+          templates={templates}
           employees={employees}
           onClose={() => setEditTarget(null)}
           onUpdated={(updated, message) => {
