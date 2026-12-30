@@ -336,7 +336,7 @@ const authSlice = createSlice({
 
       // EMPLOYEE PROFILE
       .addCase(getInternalMeThunk.fulfilled, (state, action) => {
-        state.user = action.payload;
+        state.user = { ...(state.user || {}), ...action.payload };
       })
 
       // EMPLOYEE TOKEN REFRESH

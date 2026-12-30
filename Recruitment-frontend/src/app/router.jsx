@@ -65,12 +65,12 @@ function Router() {
 
 
         {/* ================= COMMON REQUISITION ROUTES ================= */}
-        {/* Both HR_ADMIN and DEPT_MANAGER can access */}
+        {/* ADMIN, HR_ADMIN and DEPT_MANAGER can access */}
 
         <Route
           element={
             <ProtectedRoute
-              allowedRoles={["HR_ADMIN", "DEPT_MANAGER"]}
+              allowedRoles={["ADMIN", "HR_ADMIN", "DEPT_MANAGER"]}
             />
           }
         >
@@ -96,11 +96,11 @@ function Router() {
         </Route>
 
 
-        {/* ================= HR ADMIN ROUTES ================= */}
+        {/* ================= ADMIN & HR ADMIN ROUTES ================= */}
 
         <Route
           element={
-            <ProtectedRoute allowedRoles={["HR_ADMIN"]} />
+            <ProtectedRoute allowedRoles={["ADMIN", "HR_ADMIN"]} />
           }
         >
           <Route element={<MainLayout />}>

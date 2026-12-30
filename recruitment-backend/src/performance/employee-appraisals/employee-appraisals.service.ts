@@ -22,7 +22,7 @@ import {
   HrApproveAppraisalPayload,
   SubmitReviewPayload,
 } from '../performance.types';
-import { assertPositiveInt } from '../performance.utils';
+import { assertPositiveInt, formatKraProgressSummary } from '../performance.utils';
 
 @Injectable()
 export class EmployeeAppraisalsService {
@@ -43,6 +43,37 @@ export class EmployeeAppraisalsService {
       [excludedEmployeeId],
     );
     return res.rows.length > 0;
+  }
+
+  private async syncLinkedKraAssignmentStatus(
+    client: PoolClient,
+    kraAssignmentId: unknown,
+    targetStatus: 'LOCKED' | 'COMPLETED',
+  ): Promise<void> {
+    if (!kraAssignmentId) return;
+    if (targetStatus === 'LOCKED') {
+      await client.query(
+        `UPDATE kra_assignments
+         SET status = 'LOCKED',
+             locked_at = COALESCE(locked_at, NOW()),
+             updated_at = NOW()
+         WHERE id = $1
+           AND status NOT IN ('LOCKED', 'COMPLETED', 'CANCELLED')`,
+        [kraAssignmentId],
+      );
+      return;
+    }
+
+    await client.query(
+      `UPDATE kra_assignments
+       SET status = 'COMPLETED',
+           locked_at = COALESCE(locked_at, NOW()),
+           completed_at = COALESCE(completed_at, NOW()),
+           updated_at = NOW()
+       WHERE id = $1
+         AND status NOT IN ('COMPLETED', 'CANCELLED')`,
+      [kraAssignmentId],
+    );
   }
 
   private async fetchAppraisals(
@@ -95,10 +126,19 @@ export class EmployeeAppraisalsService {
     if (res.rows.length === 0) return [];
 
     const appraisalIds = res.rows.map((r) => Number(r.id));
+    const statusByAppId = new Map<number, string>(
+      res.rows.map((r) => [Number(r.id), String(r.status)]),
+    );
     const itemsRes = await this.db.query(
-      `SELECT * FROM appraisal_rating_items
-       WHERE appraisal_id = ANY($1::bigint[])
-       ORDER BY appraisal_id ASC, item_type DESC, sort_order ASC, id ASC`,
+      `SELECT
+         ari.*,
+         kat.status AS kra_task_status,
+         kat.progress_percent AS kra_task_progress_percent,
+         kat.self_comments AS kra_task_self_comments
+       FROM appraisal_rating_items ari
+       LEFT JOIN kra_assignment_tasks kat ON kat.id = ari.source_kra_task_id
+       WHERE ari.appraisal_id = ANY($1::bigint[])
+       ORDER BY ari.appraisal_id ASC, ari.item_type DESC, ari.sort_order ASC, ari.id ASC`,
       [appraisalIds],
       client,
     );
@@ -106,7 +146,19 @@ export class EmployeeAppraisalsService {
     const itemsByApp = new Map<number, any[]>();
     for (const item of itemsRes.rows) {
       const aid = Number(item.appraisal_id);
+      const appStatus = statusByAppId.get(aid);
+      const isLiveKraWindow =
+        appStatus === 'DRAFT' || appStatus === 'PENDING_SELF';
       const bucket = itemsByApp.get(aid) ?? [];
+      const actualAchievement =
+        item.item_type === 'KRA' && isLiveKraWindow && item.kra_task_status !== null
+          ? formatKraProgressSummary(
+              item.kra_task_status,
+              item.kra_task_progress_percent,
+              item.kra_task_self_comments,
+            )
+          : (item.actual_achievement ?? '');
+
       bucket.push({
         id: Number(item.id),
         itemType: item.item_type,
@@ -122,7 +174,7 @@ export class EmployeeAppraisalsService {
         targetValue: item.target_value ?? '',
         weightage: Number(item.weightage),
         sortOrder: Number(item.sort_order),
-        actualAchievement: item.actual_achievement ?? '',
+        actualAchievement,
         selfRating: item.self_rating !== null ? Number(item.self_rating) : null,
         selfComments: item.self_comments ?? '',
         managerRating:
@@ -338,6 +390,14 @@ export class EmployeeAppraisalsService {
       const scaleMax = Number(appraisal.scale_max);
 
       if (Array.isArray(payload?.ratingItems)) {
+        const itemTypesRes = await client.query(
+          `SELECT id, item_type FROM appraisal_rating_items WHERE appraisal_id = $1`,
+          [appraisalId],
+        );
+        const itemTypeById = new Map<number, string>(
+          itemTypesRes.rows.map((r) => [Number(r.id), String(r.item_type)]),
+        );
+
         for (const item of payload.ratingItems) {
           if (
             (item as any)?.managerRating !== undefined ||
@@ -348,6 +408,12 @@ export class EmployeeAppraisalsService {
             );
           }
           const itemId = assertPositiveInt(item?.id, 'ratingItemId');
+          const itemType = itemTypeById.get(itemId);
+          if (itemType === 'KRA' && item.actualAchievement !== undefined) {
+            throw new ForbiddenException(
+              'KRA achievements are pulled read-only from KRA Assignments and cannot be edited here',
+            );
+          }
           let ratingVal: number | null = null;
           if (item.rating !== undefined && item.rating !== null) {
             const parsed = Number(item.rating);
@@ -367,7 +433,7 @@ export class EmployeeAppraisalsService {
                  updated_at = NOW()
              WHERE id = $4 AND appraisal_id = $5`,
             [
-              item.actualAchievement !== undefined
+              itemType !== 'KRA' && item.actualAchievement !== undefined
                 ? item.actualAchievement?.trim() || null
                 : null,
               ratingVal,
@@ -393,6 +459,34 @@ export class EmployeeAppraisalsService {
           );
         }
 
+        // Snapshot latest KRA assignment progress into actual_achievement upon submit
+        const kraItemsRes = await client.query(
+          `SELECT
+             ari.id,
+             kat.status AS kra_task_status,
+             kat.progress_percent AS kra_task_progress_percent,
+             kat.self_comments AS kra_task_self_comments
+           FROM appraisal_rating_items ari
+           JOIN kra_assignment_tasks kat ON kat.id = ari.source_kra_task_id
+           WHERE ari.appraisal_id = $1 AND ari.item_type = 'KRA'`,
+          [appraisalId],
+        );
+        for (const kraRow of kraItemsRes.rows) {
+          await client.query(
+            `UPDATE appraisal_rating_items
+             SET actual_achievement = $1, updated_at = NOW()
+             WHERE id = $2`,
+            [
+              formatKraProgressSummary(
+                kraRow.kra_task_status,
+                kraRow.kra_task_progress_percent,
+                kraRow.kra_task_self_comments,
+              ),
+              kraRow.id,
+            ],
+          );
+        }
+
         if (appraisal.include_manager_review) {
           nextStatus = 'SELF_SUBMITTED';
         } else if (appraisal.include_hr_review) {
@@ -406,6 +500,12 @@ export class EmployeeAppraisalsService {
         } else {
           nextStatus = 'HR_APPROVED';
         }
+
+        await this.syncLinkedKraAssignmentStatus(
+          client,
+          appraisal.kra_assignment_id,
+          'LOCKED',
+        );
       }
 
       await client.query(
@@ -704,6 +804,14 @@ export class EmployeeAppraisalsService {
         ],
       );
 
+      if (nextStatus === 'COMPLETED') {
+        await this.syncLinkedKraAssignmentStatus(
+          client,
+          appraisal.kra_assignment_id,
+          'COMPLETED',
+        );
+      }
+
       const rows = await this.fetchAppraisals(
         `WHERE ea.id = $1`,
         [appraisalId],
@@ -842,6 +950,12 @@ export class EmployeeAppraisalsService {
              updated_at = NOW()
          WHERE id = $1`,
         [appraisalId],
+      );
+
+      await this.syncLinkedKraAssignmentStatus(
+        client,
+        appraisal.kra_assignment_id,
+        'COMPLETED',
       );
 
       const rows = await this.fetchAppraisals(

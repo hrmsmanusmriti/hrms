@@ -24,36 +24,39 @@ import {
 
 import styles from "./Navbar.module.css";
 
+const HR_ADMIN_NAVIGATION = [
+  {
+    name: "Dashboard",
+    path: "/hr-admin/dashboard",
+    icon: LayoutDashboard,
+    end: true,
+  },
+  {
+    name: "Requisitions",
+    path: "/hr-admin/requisitions",
+    icon: ClipboardList,
+  },
+  {
+    name: "Job Openings",
+    path: "/hr-admin/jobs",
+    icon: BriefcaseBusiness,
+  },
+  {
+    name: "Applications",
+    path: "/hr-admin/applications",
+    icon: Users,
+  },
+  {
+    name: "Performance",
+    path: "/hr/performance",
+    icon: BarChart3,
+  },
+];
+
 // Role-based navigation configuration
 const ROLE_NAVIGATION = {
-  HR_ADMIN: [
-    {
-      name: "Dashboard",
-      path: "/hr-admin/dashboard",
-      icon: LayoutDashboard,
-      end: true,
-    },
-    {
-      name: "Requisitions",
-      path: "/hr-admin/requisitions",
-      icon: ClipboardList,
-    },
-    {
-      name: "Job Openings",
-      path: "/hr-admin/jobs",
-      icon: BriefcaseBusiness,
-    },
-    {
-      name: "Applications",
-      path: "/hr-admin/applications",
-      icon: Users,
-    },
-    {
-      name: "Performance",
-      path: "/hr/performance",
-      icon: BarChart3,
-    },
-  ],
+  ADMIN: HR_ADMIN_NAVIGATION,
+  HR_ADMIN: HR_ADMIN_NAVIGATION,
 
   DEPT_MANAGER: [
     {
@@ -162,6 +165,7 @@ function Navbar() {
   const fullName = user.fullName || user.name || "User";
 
   const roleLabels = {
+    ADMIN: "Admin",
     HR_ADMIN: "HR Admin",
     DEPT_MANAGER: "Department Manager",
     INTERVIEWER: "Interviewer",

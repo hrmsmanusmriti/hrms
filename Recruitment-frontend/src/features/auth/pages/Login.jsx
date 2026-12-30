@@ -57,6 +57,7 @@ function Login() {
     const roleCode = session.user.roleCode;
 
     switch (roleCode) {
+      case "ADMIN":
       case "HR_ADMIN":
         navigate("/hr-admin/dashboard", { replace: true });
         break;

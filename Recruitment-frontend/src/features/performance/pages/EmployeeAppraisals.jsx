@@ -5,11 +5,13 @@ import {
   CheckCircle2,
   CircleAlert,
   CircleCheckBig,
+  Clock3,
   Eye,
   Info,
   Save,
   Search,
   Send,
+  TrendingUp,
   X,
 } from "lucide-react";
 
@@ -167,7 +169,12 @@ function AppraisalFormModal({
         remarks: employeeRemarks,
         ratingItems: allItems.map((item) => ({
           id: item.id,
-          actualAchievement: itemDrafts[item.id]?.actualAchievement ?? "",
+          ...(item.itemType !== "KRA"
+            ? {
+                actualAchievement:
+                  itemDrafts[item.id]?.actualAchievement ?? "",
+              }
+            : {}),
           rating:
             itemDrafts[item.id]?.selfRating !== ""
               ? Number(itemDrafts[item.id]?.selfRating)
@@ -271,7 +278,7 @@ function AppraisalFormModal({
   let guidanceText = "Review completed details below.";
   if (canSelfEdit) {
     guidanceText =
-      "Step 1 (Your Self-Review): Describe what you achieved for each goal/competency, pick a rating, and click Submit Self-Review when ready.";
+      "Step 1 (Your Self-Review): Review your KRA progress pulled from KRA Assignments, describe examples for behavioral competencies, choose self-ratings, and click Submit Self-Review.";
   } else if (canManagerEdit) {
     guidanceText =
       "Step 2 (Manager Evaluation): Review the employee's achievements and self-ratings, then choose your manager ratings to auto-calculate their final score.";
@@ -338,21 +345,32 @@ function AppraisalFormModal({
 
               {canSelfEdit ? (
                 <div className={styles.formGrid}>
-                  <div className={`${styles.field} ${styles.fullWidth}`}>
-                    <label>What did you achieve?</label>
-                    <textarea
-                      rows={2}
-                      value={draft.actualAchievement ?? ""}
-                      onChange={(e) =>
-                        updateItemDraft(
-                          item.id,
-                          "actualAchievement",
-                          e.target.value,
-                        )
-                      }
-                      placeholder="Summarize concrete deliverables, numbers, or examples..."
-                    />
-                  </div>
+                  {item.itemType === "KRA" ? (
+                    <div className={`${styles.field} ${styles.fullWidth}`}>
+                      <label>Progress from KRA Assignment</label>
+                      <div className={styles.boxSubtle}>
+                        {item.actualAchievement ||
+                          "No KRA progress recorded yet"}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className={`${styles.field} ${styles.fullWidth}`}>
+                      <label>What did you achieve?</label>
+                      <textarea
+                        rows={2}
+                        disabled={false}
+                        value={draft.actualAchievement ?? ""}
+                        onChange={(e) =>
+                          updateItemDraft(
+                            item.id,
+                            "actualAchievement",
+                            e.target.value,
+                          )
+                        }
+                        placeholder="Summarize concrete examples or behaviors..."
+                      />
+                    </div>
+                  )}
 
                   <div className={`${styles.field} ${styles.fullWidth}`}>
                     <label>Your Self-Rating</label>
@@ -380,7 +398,11 @@ function AppraisalFormModal({
               ) : (
                 <div className={styles.boxSubtle}>
                   <div>
-                    <strong>Employee Achievement:</strong>{" "}
+                    <strong>
+                      {item.itemType === "KRA"
+                        ? "KRA Progress:"
+                        : "Employee Achievement:"}
+                    </strong>{" "}
                     {item.actualAchievement || "Not provided"}
                   </div>
                   <div style={{ marginTop: "4px" }}>
@@ -746,11 +768,38 @@ function EmployeeAppraisals() {
         item.appraisalCode,
         item.employeeName,
         item.employeeCode,
+        item.employeeDesignationTitle,
+        item.employeeDepartmentName,
         item.cycleName,
         item.appraisalTemplateName,
       ].some((v) => String(v || "").toLowerCase().includes(q));
     });
   }, [appraisals, search, statusFilter]);
+
+  const stats = useMemo(() => {
+    const actionRequired = appraisals.filter(
+      (a) => getAppraisalNextAction(a, user).urgent,
+    ).length;
+    const completed = appraisals.filter(
+      (a) => a.status === "COMPLETED",
+    ).length;
+    const scored = appraisals.filter(
+      (a) => a.finalScore !== null && a.finalScore !== undefined,
+    );
+    const avgScore =
+      scored.length > 0
+        ? (
+            scored.reduce((sum, a) => sum + Number(a.finalScore), 0) /
+            scored.length
+          ).toFixed(2)
+        : null;
+    return {
+      total: appraisals.length,
+      actionRequired,
+      completed,
+      avgScore,
+    };
+  }, [appraisals, user]);
 
   const selectedAppraisal = appraisals.find((a) => a.id === selectedId);
 
@@ -798,6 +847,50 @@ function EmployeeAppraisals() {
           </button>
         </div>
       ) : null}
+
+      <section className={styles.statsGrid} aria-label="Employee appraisal stats">
+        <article className={styles.statCard}>
+          <span className={`${styles.statIcon} ${styles.statBlue}`}>
+            <Award size={18} />
+          </span>
+          <div>
+            <span className={styles.statLabel}>Total Appraisals</span>
+            <strong>{loading ? "—" : stats.total}</strong>
+          </div>
+        </article>
+
+        <article className={styles.statCard}>
+          <span className={`${styles.statIcon} ${styles.statAmber}`}>
+            <Clock3 size={18} />
+          </span>
+          <div>
+            <span className={styles.statLabel}>Action Required</span>
+            <strong>{loading ? "—" : stats.actionRequired}</strong>
+          </div>
+        </article>
+
+        <article className={styles.statCard}>
+          <span className={`${styles.statIcon} ${styles.statGreen}`}>
+            <CheckCircle2 size={18} />
+          </span>
+          <div>
+            <span className={styles.statLabel}>Completed</span>
+            <strong>{loading ? "—" : stats.completed}</strong>
+          </div>
+        </article>
+
+        <article className={styles.statCard}>
+          <span className={`${styles.statIcon} ${styles.statPurple}`}>
+            <TrendingUp size={18} />
+          </span>
+          <div>
+            <span className={styles.statLabel}>Avg Final Score</span>
+            <strong>
+              {loading ? "—" : stats.avgScore !== null ? stats.avgScore : "—"}
+            </strong>
+          </div>
+        </article>
+      </section>
 
       <section className={styles.toolbar}>
         <div className={styles.searchBox}>

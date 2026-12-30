@@ -21,7 +21,11 @@ import {
   LaunchCyclePayload,
   UpdateAppraisalCyclePayload,
 } from '../performance.types';
-import { assertPositiveInt, toIsoDateOnly } from '../performance.utils';
+import {
+  assertPositiveInt,
+  formatKraProgressSummary,
+  toIsoDateOnly,
+} from '../performance.utils';
 
 @Injectable()
 export class AppraisalCyclesService {
@@ -623,9 +627,11 @@ export class AppraisalCyclesService {
                 task.target_value ?? null,
                 Number(task.weightage),
                 i + 1,
-                Number(task.progress_percent) > 0
-                  ? `Progress tracked: ${task.progress_percent}%`
-                  : null,
+                formatKraProgressSummary(
+                  task.status,
+                  task.progress_percent,
+                  task.self_comments,
+                ),
               ],
             );
           }

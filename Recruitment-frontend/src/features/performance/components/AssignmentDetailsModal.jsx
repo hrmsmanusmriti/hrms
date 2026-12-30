@@ -7,7 +7,6 @@ import {
   Lock,
   Pencil,
   Save,
-  Send,
   UserCheck,
 } from "lucide-react";
 
@@ -87,8 +86,6 @@ function AssignmentDetailsModal({
     canEditEmployeeFields,
     canSaveTask,
     canAcknowledge,
-    canSubmitForReview,
-    canMarkReviewed,
     canLockGoals,
     canMarkCompleted,
     canCancel,
@@ -136,6 +133,51 @@ function AssignmentDetailsModal({
     }));
   };
 
+  const handleStatusDraftChange = (taskId, nextStatus) => {
+    setTaskDrafts((prev) => {
+      const current = prev[taskId] || {};
+      let nextProgress = current.progressPercent ?? "0";
+      if (nextStatus === "COMPLETED") {
+        nextProgress = "100";
+      } else if (nextStatus === "PENDING") {
+        nextProgress = "0";
+      } else if (nextStatus === "IN_PROGRESS" && Number(nextProgress) >= 100) {
+        nextProgress = "50";
+      }
+      return {
+        ...prev,
+        [taskId]: {
+          ...current,
+          status: nextStatus,
+          progressPercent: nextProgress,
+        },
+      };
+    });
+  };
+
+  const handleProgressDraftChange = (taskId, rawValue) => {
+    setTaskDrafts((prev) => {
+      const current = prev[taskId] || {};
+      let nextStatus = current.status || "PENDING";
+      if (rawValue !== "") {
+        const parsed = Number(rawValue);
+        if (Number.isFinite(parsed)) {
+          if (parsed >= 100) nextStatus = "COMPLETED";
+          else if (parsed > 0) nextStatus = "IN_PROGRESS";
+          else nextStatus = "PENDING";
+        }
+      }
+      return {
+        ...prev,
+        [taskId]: {
+          ...current,
+          progressPercent: rawValue,
+          status: nextStatus,
+        },
+      };
+    });
+  };
+
   const isHrTargetUpdate = canUpdateAssignedTargets;
   const canSaveProgressOrTargets =
     canEditEmployeeFields || (canEditTargetFields && !isHrTargetUpdate);
@@ -175,8 +217,15 @@ function AssignmentDetailsModal({
     try {
       const payload = {};
       if (canEditEmployeeFields) {
-        payload.progressPercent = Number(draft.progressPercent);
         payload.status = draft.status;
+        payload.progressPercent =
+          draft.status === "COMPLETED"
+            ? 100
+            : draft.status === "PENDING"
+              ? 0
+              : draft.progressPercent === ""
+                ? 0
+                : Number(draft.progressPercent);
         payload.selfComments = draft.selfComments;
       }
       if (canEditTargetFields && !isHrTargetUpdate) {
@@ -358,7 +407,7 @@ function AssignmentDetailsModal({
                       value={draft.status || "PENDING"}
                       disabled={!canEditEmployeeFields}
                       onChange={(e) =>
-                        updateDraft(task.id, "status", e.target.value)
+                        handleStatusDraftChange(task.id, e.target.value)
                       }
                     >
                       <option value="PENDING">Not Started</option>
@@ -376,7 +425,7 @@ function AssignmentDetailsModal({
                       disabled={!canEditEmployeeFields}
                       value={draft.progressPercent ?? "0"}
                       onChange={(e) =>
-                        updateDraft(task.id, "progressPercent", e.target.value)
+                        handleProgressDraftChange(task.id, e.target.value)
                       }
                     />
                   </div>
@@ -444,29 +493,6 @@ function AssignmentDetailsModal({
               >
                 <CheckCircle2 size={15} />
                 Acknowledge Goals
-              </button>
-            ) : null}
-
-            {canSubmitForReview ? (
-              <button
-                type="button"
-                className={`${buttonStyles.button} ${buttonStyles.secondary}`}
-                disabled={busyStatus}
-                onClick={() => handleStatusChange("SUBMITTED")}
-              >
-                <Send size={14} />
-                Submit for Review
-              </button>
-            ) : null}
-
-            {canMarkReviewed ? (
-              <button
-                type="button"
-                className={`${buttonStyles.button} ${buttonStyles.secondary}`}
-                disabled={busyStatus}
-                onClick={() => handleStatusChange("REVIEWED")}
-              >
-                Mark Reviewed
               </button>
             ) : null}
 

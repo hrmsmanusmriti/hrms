@@ -123,7 +123,7 @@ export class KraAssignmentsService {
         periodStart: row.period_start,
         periodEnd: row.period_end,
         dueDate: row.due_date,
-        status: row.status,
+        status: row.effective_status || row.status,
         overallProgress: Number(row.overall_progress),
         weightedScore:
           row.weighted_score !== null ? Number(row.weighted_score) : null,
@@ -139,11 +139,61 @@ export class KraAssignmentsService {
         completedAt: row.completed_at,
         createdAt: row.created_at,
         updatedAt: row.updated_at,
-        permissions: actor ? getKraAssignmentPermissions(actor, row) : undefined,
+        permissions: actor
+          ? getKraAssignmentPermissions(actor, {
+              ...row,
+              status: row.effective_status || row.status,
+            })
+          : undefined,
         tasks,
         targetAuditTrail: auditByAssignmentId.get(id) ?? [],
       };
     });
+  }
+
+  private async syncEffectiveAssignmentStatus(
+    client: PoolClient,
+    assignment: any,
+  ): Promise<void> {
+    if (!assignment || assignment.status === 'COMPLETED' || assignment.status === 'CANCELLED') {
+      return;
+    }
+
+    const appRes = await client.query(
+      `SELECT status
+       FROM employee_appraisals
+       WHERE kra_assignment_id = $1
+         AND status IN ('SELF_SUBMITTED', 'MANAGER_REVIEWED', 'HR_APPROVED', 'COMPLETED')`,
+      [assignment.id],
+    );
+    if (appRes.rows.length === 0) return;
+
+    const hasCompleted = appRes.rows.some((r) => r.status === 'COMPLETED');
+    if (hasCompleted) {
+      await client.query(
+        `UPDATE kra_assignments
+         SET status = 'COMPLETED',
+             locked_at = COALESCE(locked_at, NOW()),
+             completed_at = COALESCE(completed_at, NOW()),
+             updated_at = NOW()
+         WHERE id = $1`,
+        [assignment.id],
+      );
+      assignment.status = 'COMPLETED';
+      return;
+    }
+
+    if (assignment.status !== 'LOCKED') {
+      await client.query(
+        `UPDATE kra_assignments
+         SET status = 'LOCKED',
+             locked_at = COALESCE(locked_at, NOW()),
+             updated_at = NOW()
+         WHERE id = $1`,
+        [assignment.id],
+      );
+      assignment.status = 'LOCKED';
+    }
   }
 
   private async fetchAssignmentRows(
@@ -155,6 +205,20 @@ export class KraAssignmentsService {
     const res = await this.db.query(
       `SELECT
          ka.*,
+         CASE
+           WHEN ka.status IN ('COMPLETED', 'CANCELLED') THEN ka.status
+           WHEN EXISTS (
+             SELECT 1 FROM employee_appraisals ea
+             WHERE ea.kra_assignment_id = ka.id AND ea.status = 'COMPLETED'
+           ) THEN 'COMPLETED'
+           WHEN ka.status = 'LOCKED' THEN 'LOCKED'
+           WHEN EXISTS (
+             SELECT 1 FROM employee_appraisals ea
+             WHERE ea.kra_assignment_id = ka.id
+               AND ea.status IN ('SELF_SUBMITTED', 'MANAGER_REVIEWED', 'HR_APPROVED')
+           ) THEN 'LOCKED'
+           ELSE ka.status
+         END AS effective_status,
          emp.employee_code,
          emp.full_name AS employee_name,
          emp.email AS employee_email,
@@ -625,6 +689,8 @@ export class KraAssignmentsService {
         throw new NotFoundException(`KRA assignment #${assignmentId} not found`);
       }
 
+      await this.syncEffectiveAssignmentStatus(client, assignment);
+
       const perms = getKraAssignmentPermissions(actor, assignment);
       if (
         !perms.isAssignee &&
@@ -677,8 +743,12 @@ export class KraAssignmentsService {
           );
         }
         nextTaskStatus = normalized;
-        if (nextTaskStatus === 'COMPLETED' && payload.progressPercent === undefined) {
+        if (nextTaskStatus === 'COMPLETED') {
           nextProgress = 100;
+        } else if (nextTaskStatus === 'PENDING') {
+          nextProgress = 0;
+        } else if (nextTaskStatus === 'IN_PROGRESS' && nextProgress === 100) {
+          nextProgress = 99;
         }
       } else if (payload.progressPercent !== undefined) {
         if (nextProgress === 100) nextTaskStatus = 'COMPLETED';
@@ -977,6 +1047,8 @@ export class KraAssignmentsService {
         throw new NotFoundException(`KRA assignment #${assignmentId} not found`);
       }
 
+      await this.syncEffectiveAssignmentStatus(client, assignment);
+
       const perms = getKraAssignmentPermissions(actor, assignment);
       if (!perms.isHrOrAdmin || perms.isAssignee) {
         throw new ForbiddenException(
@@ -1104,6 +1176,8 @@ export class KraAssignmentsService {
         throw new NotFoundException(`KRA assignment #${assignmentId} not found`);
       }
 
+      await this.syncEffectiveAssignmentStatus(client, existing);
+
       const currentStatus = existing.status as AssignmentStatus;
       if (currentStatus === nextStatus) {
         throw new ConflictException(
@@ -1214,6 +1288,8 @@ export class KraAssignmentsService {
       if (!existing) {
         throw new NotFoundException(`KRA assignment #${assignmentId} not found`);
       }
+
+      await this.syncEffectiveAssignmentStatus(client, existing);
 
       const perms = getKraAssignmentPermissions(actor, existing);
       if (!perms.isHrOrAdmin) {

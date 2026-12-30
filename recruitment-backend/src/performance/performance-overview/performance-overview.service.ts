@@ -97,8 +97,8 @@ export class PerformanceOverviewService {
          e.reporting_manager_id,
          mgr.full_name AS reporting_manager_name
        FROM employees e
-       JOIN departments d ON d.id = e.department_id
-       JOIN designations des ON des.id = e.designation_id
+       LEFT JOIN departments d ON d.id = e.department_id
+       LEFT JOIN designations des ON des.id = e.designation_id
        LEFT JOIN employees mgr ON mgr.id = e.reporting_manager_id
        WHERE ${conditions.join(' AND ')}
        ORDER BY e.full_name ASC`,
@@ -112,10 +112,10 @@ export class PerformanceOverviewService {
       email: r.email,
       roleCode: r.role_code,
       status: r.status,
-      departmentId: Number(r.department_id),
-      departmentName: r.department_name,
-      designationId: Number(r.designation_id),
-      designationTitle: r.designation_title,
+      departmentId: r.department_id ? Number(r.department_id) : null,
+      departmentName: r.department_name ?? null,
+      designationId: r.designation_id ? Number(r.designation_id) : null,
+      designationTitle: r.designation_title ?? null,
       reportingManagerId: r.reporting_manager_id
         ? Number(r.reporting_manager_id)
         : null,
@@ -146,6 +146,9 @@ export class PerformanceOverviewService {
       recentAssignmentsRes,
       appraisalSummaryRes,
       recentCyclesRes,
+      ratingBandsRes,
+      deptPerformanceRes,
+      recentAppraisalsRes,
     ] = await Promise.all([
       this.db.query(`
         SELECT
@@ -189,13 +192,16 @@ export class PerformanceOverviewService {
         SELECT
           (SELECT COUNT(*)::int FROM appraisal_templates WHERE is_active = TRUE) AS appraisal_templates_count,
           (SELECT COUNT(*)::int FROM appraisal_cycles WHERE status = 'ACTIVE') AS active_cycles_count,
+          (SELECT COUNT(*)::int FROM appraisal_cycles) AS total_cycles_count,
           COUNT(*)::int AS total_appraisals,
           COUNT(*) FILTER (WHERE status = 'PENDING_SELF')::int AS pending_self,
           COUNT(*) FILTER (WHERE status = 'SELF_SUBMITTED')::int AS self_submitted,
           COUNT(*) FILTER (WHERE status = 'MANAGER_REVIEWED')::int AS manager_reviewed,
           COUNT(*) FILTER (WHERE status = 'HR_APPROVED')::int AS hr_approved,
           COUNT(*) FILTER (WHERE status = 'COMPLETED')::int AS completed,
-          ROUND(AVG(final_score) FILTER (WHERE final_score IS NOT NULL), 2)::float8 AS avg_final_score
+          ROUND(AVG(final_score) FILTER (WHERE final_score IS NOT NULL), 2)::float8 AS avg_final_score,
+          ROUND(AVG(kra_score) FILTER (WHERE kra_score IS NOT NULL), 2)::float8 AS avg_kra_score,
+          ROUND(AVG(competency_score) FILTER (WHERE competency_score IS NOT NULL), 2)::float8 AS avg_competency_score
         FROM employee_appraisals
       `),
       this.db.query(`
@@ -210,6 +216,56 @@ export class PerformanceOverviewService {
         GROUP BY ac.id, atpl.name
         ORDER BY ac.created_at DESC
         LIMIT 5
+      `),
+      this.db.query(`
+        SELECT
+          COALESCE(NULLIF(TRIM(final_rating_band), ''), 'Pending Rating') AS band,
+          COUNT(*)::int AS count
+        FROM employee_appraisals
+        GROUP BY 1
+        ORDER BY count DESC, band ASC
+      `),
+      this.db.query(`
+        SELECT
+          d.id AS department_id,
+          d.name AS department_name,
+          COUNT(DISTINCT ka.id) FILTER (WHERE ka.status <> 'CANCELLED')::int AS kra_assignments_count,
+          COALESCE(
+            ROUND(AVG(ka.overall_progress) FILTER (WHERE ka.status <> 'CANCELLED'), 1),
+            0
+          )::float8 AS avg_kra_progress,
+          COUNT(DISTINCT ea.id)::int AS appraisals_count,
+          COUNT(DISTINCT ea.id) FILTER (WHERE ea.status = 'COMPLETED')::int AS completed_appraisals_count,
+          ROUND(AVG(ea.final_score) FILTER (WHERE ea.final_score IS NOT NULL), 2)::float8 AS avg_final_score
+        FROM departments d
+        LEFT JOIN employees emp ON emp.department_id = d.id AND emp.is_active = TRUE
+        LEFT JOIN kra_assignments ka ON ka.employee_id = emp.id
+        LEFT JOIN employee_appraisals ea ON ea.employee_id = emp.id
+        GROUP BY d.id, d.name
+        HAVING COUNT(DISTINCT ka.id) > 0 OR COUNT(DISTINCT ea.id) > 0
+        ORDER BY avg_final_score DESC NULLS LAST, avg_kra_progress DESC, d.name ASC
+      `),
+      this.db.query(`
+        SELECT
+          ea.id,
+          ea.appraisal_code,
+          ea.status,
+          ea.kra_score,
+          ea.competency_score,
+          ea.final_score,
+          ea.final_rating_band,
+          ea.rating_scale_max,
+          ea.updated_at,
+          emp.full_name AS employee_name,
+          emp.employee_code,
+          ac.cycle_name,
+          atpl.name AS appraisal_template_name
+        FROM employee_appraisals ea
+        JOIN employees emp ON emp.id = ea.employee_id
+        JOIN appraisal_cycles ac ON ac.id = ea.cycle_id
+        JOIN appraisal_templates atpl ON atpl.id = ea.appraisal_template_id
+        ORDER BY ea.updated_at DESC, ea.id DESC
+        LIMIT 6
       `),
     ]);
 
@@ -240,6 +296,7 @@ export class PerformanceOverviewService {
       appraisalStats: {
         appraisalTemplatesCount: Number(apStats.appraisal_templates_count ?? 0),
         activeCyclesCount: Number(apStats.active_cycles_count ?? 0),
+        totalCyclesCount: Number(apStats.total_cycles_count ?? 0),
         totalAppraisals: Number(apStats.total_appraisals ?? 0),
         pendingSelf: Number(apStats.pending_self ?? 0),
         selfSubmitted: Number(apStats.self_submitted ?? 0),
@@ -250,7 +307,32 @@ export class PerformanceOverviewService {
           apStats.avg_final_score !== null && apStats.avg_final_score !== undefined
             ? Number(apStats.avg_final_score)
             : null,
+        avgKraScore:
+          apStats.avg_kra_score !== null && apStats.avg_kra_score !== undefined
+            ? Number(apStats.avg_kra_score)
+            : null,
+        avgCompetencyScore:
+          apStats.avg_competency_score !== null &&
+          apStats.avg_competency_score !== undefined
+            ? Number(apStats.avg_competency_score)
+            : null,
       },
+      ratingBands: ratingBandsRes.rows.map((r) => ({
+        band: String(r.band),
+        count: Number(r.count ?? 0),
+      })),
+      departmentPerformance: deptPerformanceRes.rows.map((d) => ({
+        departmentId: Number(d.department_id),
+        departmentName: d.department_name,
+        kraAssignmentsCount: Number(d.kra_assignments_count ?? 0),
+        avgKraProgress: Number(d.avg_kra_progress ?? 0),
+        appraisalsCount: Number(d.appraisals_count ?? 0),
+        completedAppraisalsCount: Number(d.completed_appraisals_count ?? 0),
+        avgFinalScore:
+          d.avg_final_score !== null && d.avg_final_score !== undefined
+            ? Number(d.avg_final_score)
+            : null,
+      })),
       departments,
       recentTemplates,
       recentAssignments: recentAssignmentsRes.rows.map((r) => ({
@@ -281,6 +363,22 @@ export class PerformanceOverviewService {
         status: c.status,
         appraisalCount: Number(c.appraisal_count ?? 0),
         completedCount: Number(c.completed_count ?? 0),
+      })),
+      recentAppraisals: recentAppraisalsRes.rows.map((a) => ({
+        id: Number(a.id),
+        appraisalCode: a.appraisal_code,
+        status: a.status,
+        kraScore: a.kra_score !== null ? Number(a.kra_score) : null,
+        competencyScore:
+          a.competency_score !== null ? Number(a.competency_score) : null,
+        finalScore: a.final_score !== null ? Number(a.final_score) : null,
+        finalRatingBand: a.final_rating_band ?? null,
+        ratingScaleMax: Number(a.rating_scale_max ?? 5),
+        employeeName: a.employee_name,
+        employeeCode: a.employee_code,
+        cycleName: a.cycle_name,
+        appraisalTemplateName: a.appraisal_template_name,
+        updatedAt: a.updated_at,
       })),
     };
   }

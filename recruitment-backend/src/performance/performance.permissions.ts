@@ -29,9 +29,6 @@ export interface KraAssignmentPermissions {
   canEditReviewerFields: boolean;
   canSaveTask: boolean;
   canAcknowledge: boolean;
-  canSubmitForReview: boolean;
-  canMarkReviewed: boolean;
-  canReopenToInProgress: boolean;
   canLockGoals: boolean;
   canMarkCompleted: boolean;
   canCancel: boolean;
@@ -126,7 +123,7 @@ export function getKraAssignmentPermissions(
 
   const isTargetEditableStage = TARGET_EDITABLE_ASSIGNMENT_STATUSES.includes(status);
   const canEditTargetFields =
-    isTargetEditableStage && !isAssignee && (isHrOrAdmin || isReviewer);
+    isTargetEditableStage && !isAssignee && isHrOrAdmin;
   const canUpdateAssignedTargets =
     isTargetEditableStage && isHrOrAdmin && !isAssignee;
   const canEditEmployeeFields =
@@ -143,20 +140,8 @@ export function getKraAssignmentPermissions(
     canUpdateAssignedTargets,
     canEditEmployeeFields,
     canEditReviewerFields,
-    canSaveTask:
-      canEditTargetFields || canEditEmployeeFields || canEditReviewerFields,
+    canSaveTask: canEditTargetFields || canEditEmployeeFields,
     canAcknowledge: isAssignee && status === 'ASSIGNED',
-    canSubmitForReview:
-      isAssignee &&
-      (status === 'ASSIGNED' ||
-        status === 'ACKNOWLEDGED' ||
-        status === 'IN_PROGRESS'),
-    canMarkReviewed:
-      status === 'SUBMITTED' &&
-      (isReviewer || (isHrOrAdmin && !isAssignee && reviewerId === null)),
-    canReopenToInProgress:
-      (status === 'SUBMITTED' || status === 'REVIEWED') &&
-      (isReviewer || (isHrOrAdmin && !isAssignee)),
     canLockGoals: isHrOrAdmin && LOCKABLE_ASSIGNMENT_STATUSES.includes(status),
     canMarkCompleted:
       isHrOrAdmin && COMPLETABLE_ASSIGNMENT_STATUSES.includes(status),
@@ -198,13 +183,13 @@ export function assertTaskPayloadAllowed(
   }
 
   if (hasTargetFields && !perms.canEditTargetFields) {
-    if (!perms.isAssignee && (perms.isHrOrAdmin || perms.isAssignedReviewer || perms.isDeptManager)) {
+    if (!perms.isAssignee && perms.isHrOrAdmin) {
       throw new ConflictException(
         `KPI/Metric and Specific Target cannot be updated while assignment ${assignmentCode} is ${status}`,
       );
     }
     throw new ForbiddenException(
-      'You do not have permission to update KPI/Metric or Specific Target on this assignment',
+      'Only HR Admin or Admin can update KPI/Metric or Specific Target on this assignment',
     );
   }
 
@@ -240,9 +225,6 @@ export function assertAssignmentStatusChangeAllowed(
 
   const transitionChecks: Partial<Record<AssignmentStatus, boolean>> = {
     ACKNOWLEDGED: perms.canAcknowledge,
-    SUBMITTED: perms.canSubmitForReview,
-    REVIEWED: perms.canMarkReviewed,
-    IN_PROGRESS: perms.canReopenToInProgress,
     LOCKED: perms.canLockGoals,
     COMPLETED: perms.canMarkCompleted,
     CANCELLED: perms.canCancel,

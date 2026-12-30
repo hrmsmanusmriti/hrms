@@ -284,6 +284,27 @@ export class PerformanceSeedService implements OnModuleInit {
           AND LOWER(TRIM(kti.title)) = LOWER(TRIM(ki.title))
       `);
 
+      // Remove retired General Employee template and its KRA items if unused
+      await client.query(`
+        DELETE FROM kra_templates kt
+        WHERE kt.template_code = 'tpl_general_employee'
+          AND NOT EXISTS (
+            SELECT 1 FROM kra_assignments ka WHERE ka.template_id = kt.id
+          )
+      `);
+      await client.query(`
+        DELETE FROM kra_items ki
+        WHERE ki.item_code IN (
+          'kra_general_attendance',
+          'kra_general_teamwork',
+          'kra_general_communication',
+          'kra_general_productivity'
+        )
+          AND NOT EXISTS (
+            SELECT 1 FROM kra_template_items kti WHERE kti.kra_item_id = ki.id
+          )
+      `);
+
       // Backfill kpi_metric on existing assignment tasks created before kpi_metric existed
       await client.query(`
         UPDATE kra_assignment_tasks kat

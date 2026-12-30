@@ -30,6 +30,41 @@ export interface InternalActor {
 export class RequisitionsService {
   constructor(private readonly db: DatabaseService) {}
 
+  async getLookups() {
+    const [deptRes, desigRes, locRes] = await Promise.all([
+      this.db.query(
+        `SELECT id, dept_code, name FROM departments WHERE is_active = TRUE ORDER BY name ASC`,
+      ),
+      this.db.query(
+        `SELECT id, code, title, level_rank FROM designations WHERE is_active = TRUE ORDER BY level_rank ASC, title ASC`,
+      ),
+      this.db.query(
+        `SELECT id, code, name, city, state FROM work_locations WHERE is_active = TRUE ORDER BY name ASC`,
+      ),
+    ]);
+
+    return {
+      departments: deptRes.rows.map((d) => ({
+        id: Number(d.id),
+        deptCode: d.dept_code,
+        name: d.name,
+      })),
+      designations: desigRes.rows.map((d) => ({
+        id: Number(d.id),
+        code: d.code,
+        title: d.title,
+        levelRank: Number(d.level_rank),
+      })),
+      workLocations: locRes.rows.map((w) => ({
+        id: Number(w.id),
+        code: w.code,
+        name: w.name,
+        city: w.city,
+        state: w.state,
+      })),
+    };
+  }
+
   async createRequisition(
     actor: InternalActor,
     payload: {

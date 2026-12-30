@@ -297,6 +297,61 @@
   overflow: hidden;
 }
 
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.statCard {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 15px;
+  background: #ffffff;
+  border: 1px solid #e6edf7;
+  border-radius: 12px;
+  box-shadow: 0 2px 7px rgba(31, 55, 90, 0.035);
+}
+
+.statIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 10px;
+}
+
+.statBlue { background: #eef4ff; color: #3285e9; }
+.statAmber { background: #fff5e2; color: #bd790e; }
+.statPurple { background: #eeedff; color: #5146bd; }
+.statGreen { background: #e6f7ef; color: #1e7f4f; }
+
+.statCard > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.statLabel {
+  color: #8a97aa;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.statCard strong {
+  color: #1f2a3a;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
 .toolbar {
   display: flex;
   align-items: center;
@@ -826,6 +881,12 @@
   color: #1f4ea3;
 }
 
+@media (max-width: 1024px) {
+  .statsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 900px) {
   .page {
     padding: 20px 16px 32px;
@@ -835,6 +896,12 @@
 @media (max-width: 780px) {
   .stepper,
   .toggleGroup {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .statsGrid {
     grid-template-columns: 1fr;
   }
 }

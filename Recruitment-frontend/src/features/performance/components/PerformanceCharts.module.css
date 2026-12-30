@@ -1,0 +1,157 @@
+.chartsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.chartCard {
+  background: #ffffff;
+  border: 1px solid #e6ebf2;
+  border-radius: 16px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.chartHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.chartHeader h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1f2a3a;
+}
+
+.chartHeader p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: #6b7a90;
+}
+
+.chartHeaderMeta {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f2f5f9;
+  color: #42526b;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.donutLayout {
+  display: grid;
+  grid-template-columns: 185px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  min-height: 200px;
+}
+
+.donutWrap {
+  position: relative;
+  width: 185px;
+  height: 185px;
+  margin: 0 auto;
+}
+
+.donutCenter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.donutCenter strong {
+  font-size: 24px;
+  line-height: 1.1;
+  color: #1f2a3a;
+}
+
+.donutCenter span {
+  font-size: 11.5px;
+  color: #6b7a90;
+  margin-top: 2px;
+}
+
+.legend {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.legendItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #344256;
+}
+
+.legendDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.legendLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.legendValue {
+  color: #1f2a3a;
+  font-weight: 700;
+}
+
+.legendPct {
+  color: #7c8ca1;
+  font-size: 11.5px;
+  min-width: 44px;
+  text-align: right;
+}
+
+.barChartWrap {
+  width: 100%;
+  height: 220px;
+}
+
+.emptyChart {
+  min-height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+  border-radius: 12px;
+  background: #f9fbfe;
+  border: 1px dashed #dce5f1;
+  color: #6b7a90;
+  font-size: 13px;
+}
+
+@media (max-width: 1024px) {
+  .chartsGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .donutLayout {
+    grid-template-columns: 1fr;
+  }
+}

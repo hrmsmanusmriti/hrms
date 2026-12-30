@@ -17,6 +17,12 @@ export class RequisitionsController {
   constructor(private readonly requisitionsService: RequisitionsService) {}
 
   @RequireRoles('DEPT_MANAGER', 'HR_ADMIN', 'ADMIN')
+  @Get('lookups')
+  getLookups() {
+    return this.requisitionsService.getLookups();
+  }
+
+  @RequireRoles('DEPT_MANAGER', 'HR_ADMIN', 'ADMIN')
   @Post()
   create(
     @Req() req: any,

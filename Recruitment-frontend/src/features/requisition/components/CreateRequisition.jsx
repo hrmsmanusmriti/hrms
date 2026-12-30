@@ -1,8 +1,11 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import modal from "../../job-opening/components/CreateJobOpening.module.css";
-import { createRequisition } from "../../job-opening/services/jobOpeningApi";
+import {
+  createRequisition,
+  fetchRequisitionLookups,
+} from "../../job-opening/services/jobOpeningApi";
 import { getApiErrorMessage } from "../../../utils/apiClient";
 
 // Get today's date in YYYY-MM-DD format
@@ -45,8 +48,41 @@ function CreateRequisition({
     justification: "",
   });
 
+  const [lookups, setLookups] = useState({
+    departments: [],
+    designations: [],
+    workLocations: [],
+  });
+  const [lookupsLoading, setLookupsLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    fetchRequisitionLookups()
+      .then((data) => {
+        if (!cancelled && data) {
+          setLookups({
+            departments: Array.isArray(data.departments) ? data.departments : [],
+            designations: Array.isArray(data.designations) ? data.designations : [],
+            workLocations: Array.isArray(data.workLocations)
+              ? data.workLocations
+              : [],
+          });
+        }
+      })
+      .catch(() => {
+        // Leave dropdowns empty; submission validation handles missing selections
+      })
+      .finally(() => {
+        if (!cancelled) setLookupsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleChange = (e) => {
     setForm((f) => ({
@@ -117,39 +153,64 @@ function CreateRequisition({
           <div className={modal.formGrid}>
             {isHrAdmin && (
               <label>
-                Department ID
-                <input
+                Department *
+                <select
                   name="departmentId"
-                  type="number"
-                  min="1"
+                  required
                   value={form.departmentId}
                   onChange={handleChange}
-                />
+                  disabled={lookupsLoading}
+                >
+                  <option value="">
+                    {lookupsLoading ? "Loading departments..." : "Select Department"}
+                  </option>
+                  {lookups.departments.map((d) => (
+                    <option key={d.id} value={String(d.id)}>
+                      {d.name} ({d.deptCode})
+                    </option>
+                  ))}
+                </select>
               </label>
             )}
 
             <label>
-              Designation ID *
-              <input
+              Designation *
+              <select
                 name="designationId"
-                type="number"
-                min="1"
                 required
                 value={form.designationId}
                 onChange={handleChange}
-              />
+                disabled={lookupsLoading}
+              >
+                <option value="">
+                  {lookupsLoading ? "Loading designations..." : "Select Designation"}
+                </option>
+                {lookups.designations.map((d) => (
+                  <option key={d.id} value={String(d.id)}>
+                    {d.title} ({d.code})
+                  </option>
+                ))}
+              </select>
             </label>
 
             <label>
-              Work Location ID *
-              <input
+              Work Location *
+              <select
                 name="workLocationId"
-                type="number"
-                min="1"
                 required
                 value={form.workLocationId}
                 onChange={handleChange}
-              />
+                disabled={lookupsLoading}
+              >
+                <option value="">
+                  {lookupsLoading ? "Loading locations..." : "Select Work Location"}
+                </option>
+                {lookups.workLocations.map((w) => (
+                  <option key={w.id} value={String(w.id)}>
+                    {w.name} — {w.city}
+                  </option>
+                ))}
+              </select>
             </label>
 
             <label>

@@ -17,3 +17,24 @@ export function toIsoDateOnly(value: unknown): string {
   }
   return typeof value === 'string' ? value.slice(0, 10) : '';
 }
+
+const KRA_TASK_STATUS_TEXT: Record<string, string> = {
+  PENDING: 'Not Started',
+  IN_PROGRESS: 'In Progress',
+  COMPLETED: 'Completed',
+};
+
+export function formatKraProgressSummary(
+  status: unknown,
+  progressPercent: unknown,
+  selfComments?: unknown,
+): string {
+  const statusKey =
+    typeof status === 'string' ? status.trim().toUpperCase() : 'PENDING';
+  const statusLabel = KRA_TASK_STATUS_TEXT[statusKey] || 'Not Started';
+  const progressNum = Number(progressPercent ?? 0);
+  const pct = Number.isFinite(progressNum) ? progressNum : 0;
+  const notes = typeof selfComments === 'string' ? selfComments.trim() : '';
+  const base = `${statusLabel} (${pct}%)`;
+  return notes ? `${base} — ${notes}` : base;
+}

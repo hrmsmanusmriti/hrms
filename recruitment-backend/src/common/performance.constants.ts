@@ -231,48 +231,6 @@ export const PREDEFINED_KRA_TEMPLATES: PredefinedTemplateSeed[] = [
       },
     ],
   },
-  {
-    templateCode: 'tpl_general_employee',
-    name: 'General Employee Template',
-    role: 'All Roles',
-    department: 'General',
-    description:
-      'A simple, department-agnostic template for evaluating everyday employee performance.',
-    kras: [
-      {
-        itemCode: 'kra_general_attendance',
-        title: 'Attendance and Punctuality',
-        description:
-          'Maintain consistent attendance, punctuality and availability during working hours.',
-        kpiMetric: 'Attendance adherence >= 95%',
-        weightage: 25,
-      },
-      {
-        itemCode: 'kra_general_teamwork',
-        title: 'Teamwork',
-        description:
-          'Support colleagues, share knowledge and contribute to shared team goals.',
-        kpiMetric: 'Active team contribution & peer feedback',
-        weightage: 25,
-      },
-      {
-        itemCode: 'kra_general_communication',
-        title: 'Communication',
-        description:
-          'Communicate clearly, professionally and promptly with stakeholders.',
-        kpiMetric: 'Timely status updates & documentation',
-        weightage: 20,
-      },
-      {
-        itemCode: 'kra_general_productivity',
-        title: 'Productivity',
-        description:
-          'Complete assigned tasks efficiently and consistently meet quality standards.',
-        kpiMetric: 'Task completion >= 90%',
-        weightage: 30,
-      },
-    ],
-  },
 ];
 
 export const DEFAULT_RATING_SCALES = [

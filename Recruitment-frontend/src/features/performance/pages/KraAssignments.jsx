@@ -38,8 +38,6 @@ const ASSIGNMENT_STATUSES = [
   "ASSIGNED",
   "ACKNOWLEDGED",
   "IN_PROGRESS",
-  "SUBMITTED",
-  "REVIEWED",
   "LOCKED",
   "COMPLETED",
   "CANCELLED",
@@ -119,6 +117,8 @@ function KraAssignments() {
         item.assignmentCode,
         item.employeeName,
         item.employeeCode,
+        item.employeeDesignationTitle,
+        item.employeeDepartmentName,
         item.templateName,
         item.reviewCycle,
       ].some((v) => String(v || "").toLowerCase().includes(q));

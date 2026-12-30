@@ -58,10 +58,9 @@ export function getKraAssignmentPermissions(assignment, user) {
         p.canUpdateAssignedTargets ??
           (p.canEditTargetFields && p.isHrOrAdmin && !p.isAssignee),
       ),
+      canSaveTask: Boolean(p.canEditTargetFields || p.canEditEmployeeFields),
       hasAnyWorkflowAction: Boolean(
         p.canAcknowledge ||
-          p.canSubmitForReview ||
-          p.canMarkReviewed ||
           p.canLockGoals ||
           p.canMarkCompleted ||
           p.canCancel,
@@ -95,7 +94,7 @@ export function getKraAssignmentPermissions(assignment, user) {
   const isTargetEditableStage =
     TARGET_EDITABLE_ASSIGNMENT_STATUSES.includes(status);
   const canEditTargetFields =
-    isTargetEditableStage && !isAssignee && (isHrOrAdmin || isReviewer);
+    isTargetEditableStage && !isAssignee && isHrOrAdmin;
   const canUpdateAssignedTargets =
     isTargetEditableStage && isHrOrAdmin && !isAssignee;
   const canEditEmployeeFields =
@@ -103,17 +102,6 @@ export function getKraAssignmentPermissions(assignment, user) {
   const canEditReviewerFields = !isFrozen && isReviewer;
 
   const canAcknowledge = isAssignee && status === "ASSIGNED";
-  const canSubmitForReview =
-    isAssignee &&
-    (status === "ASSIGNED" ||
-      status === "ACKNOWLEDGED" ||
-      status === "IN_PROGRESS");
-  const canMarkReviewed =
-    status === "SUBMITTED" &&
-    (isReviewer || (isHrOrAdmin && !isAssignee && reviewerId === null));
-  const canReopenToInProgress =
-    (status === "SUBMITTED" || status === "REVIEWED") &&
-    (isReviewer || (isHrOrAdmin && !isAssignee));
   const canLockGoals =
     isHrOrAdmin && LOCKABLE_ASSIGNMENT_STATUSES.includes(status);
   const canMarkCompleted =
@@ -132,20 +120,14 @@ export function getKraAssignmentPermissions(assignment, user) {
     canUpdateAssignedTargets,
     canEditEmployeeFields,
     canEditReviewerFields,
-    canSaveTask:
-      canEditTargetFields || canEditEmployeeFields || canEditReviewerFields,
+    canSaveTask: canEditTargetFields || canEditEmployeeFields,
     canAcknowledge,
-    canSubmitForReview,
-    canMarkReviewed,
-    canReopenToInProgress,
     canLockGoals,
     canMarkCompleted,
     canCancel,
     canDelete,
     hasAnyWorkflowAction: Boolean(
       canAcknowledge ||
-        canSubmitForReview ||
-        canMarkReviewed ||
         canLockGoals ||
         canMarkCompleted ||
         canCancel,
@@ -262,4 +244,37 @@ export function getEligibleReviewersForTemplate(
     (emp) =>
       !excluded.has(Number(emp.id)) && allowedRoles.includes(emp.roleCode),
   );
+}
+
+export function getEligibleEmployeesForTemplate(
+  employees = [],
+  template = null,
+) {
+  if (!template) return employees;
+
+  const scope = getTemplateReviewerScope(template);
+  if (scope === "HR") {
+    return employees.filter((emp) => emp.roleCode === "HR_ADMIN");
+  }
+  if (scope === "MANAGER") {
+    return employees.filter((emp) => emp.roleCode === "DEPT_MANAGER");
+  }
+
+  const nonLeadership = employees.filter(
+    (emp) => emp.roleCode === "EMPLOYEE" || emp.roleCode === "INTERVIEWER",
+  );
+  if (template.designationId) {
+    return nonLeadership.filter(
+      (emp) => Number(emp.designationId) === Number(template.designationId),
+    );
+  }
+
+  const tplRole = String(template.role || "").trim().toLowerCase();
+  if (tplRole && tplRole !== "all roles") {
+    return nonLeadership.filter(
+      (emp) => String(emp.designationTitle || "").trim().toLowerCase() === tplRole,
+    );
+  }
+
+  return nonLeadership;
 }

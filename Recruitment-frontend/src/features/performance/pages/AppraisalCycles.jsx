@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import {
   CalendarClock,
+  CheckCircle2,
   CircleAlert,
   CircleCheckBig,
+  Clock3,
   Eye,
   Info,
   Lock,
@@ -11,6 +13,7 @@ import {
   Play,
   Plus,
   Save,
+  Search,
   X,
 } from "lucide-react";
 
@@ -37,6 +40,8 @@ import Modal from "../components/Modal";
 import PerformanceHeader from "../components/PerformanceHeader";
 import { canManageAppraisalCycles } from "../utils/performancePermissions";
 import styles from "./AppraisalPages.module.css";
+
+const CYCLE_STATUSES = ["DRAFT", "ACTIVE", "CLOSED"];
 
 function todayIso() {
   return new Date().toISOString().slice(0, 10);
@@ -517,6 +522,7 @@ function CreateCycleModal({ appraisalTemplates, employees, onClose, onSaved }) {
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState([]);
   const [empSearch, setEmpSearch] = useState("");
   const [deptFilter, setDeptFilter] = useState("all");
+  const [designationFilter, setDesignationFilter] = useState("all");
   const [empStatusFilter, setEmpStatusFilter] = useState("all");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
@@ -529,10 +535,24 @@ function CreateCycleModal({ appraisalTemplates, employees, onClose, onSaved }) {
     [employees],
   );
 
+  const designations = useMemo(
+    () =>
+      [...new Set(employees.map((e) => e.designationTitle))]
+        .filter(Boolean)
+        .sort((a, b) => a.localeCompare(b)),
+    [employees],
+  );
+
   const filteredEmployees = useMemo(() => {
     const q = empSearch.trim().toLowerCase();
     return employees.filter((e) => {
       if (deptFilter !== "all" && e.departmentName !== deptFilter) return false;
+      if (
+        designationFilter !== "all" &&
+        e.designationTitle !== designationFilter
+      ) {
+        return false;
+      }
       if (empStatusFilter !== "all" && e.status !== empStatusFilter) {
         return false;
       }
@@ -540,11 +560,13 @@ function CreateCycleModal({ appraisalTemplates, employees, onClose, onSaved }) {
       return [
         e.fullName,
         e.employeeCode,
+        e.email,
+        e.designationTitle,
         e.departmentName,
         formatRoleLabel(e.roleCode),
       ].some((v) => String(v || "").toLowerCase().includes(q));
     });
-  }, [employees, empSearch, deptFilter, empStatusFilter]);
+  }, [employees, empSearch, deptFilter, designationFilter, empStatusFilter]);
 
   const toggleEmp = (id) => {
     setSelectedEmployeeIds((prev) =>
@@ -865,6 +887,20 @@ function CreateCycleModal({ appraisalTemplates, employees, onClose, onSaved }) {
                         ))}
                       </select>
                     </div>
+                    <div className={styles.field} style={{ minWidth: "160px" }}>
+                      <select
+                        value={designationFilter}
+                        onChange={(e) => setDesignationFilter(e.target.value)}
+                        aria-label="Filter by role or designation"
+                      >
+                        <option value="all">All job roles</option>
+                        {designations.map((des) => (
+                          <option key={des} value={des}>
+                            {des}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                     <div className={styles.field} style={{ minWidth: "140px" }}>
                       <select
                         value={empStatusFilter}
@@ -908,6 +944,9 @@ function CreateCycleModal({ appraisalTemplates, employees, onClose, onSaved }) {
                           {emp.fullName} ({emp.employeeCode})
                         </span>
                         <span className={styles.employeeOptionMeta}>
+                          {emp.designationTitle
+                            ? `${emp.designationTitle} · `
+                            : ""}
                           {emp.departmentName} · {formatRoleLabel(emp.roleCode)}
                         </span>
                       </label>
@@ -936,6 +975,9 @@ function AppraisalCycles() {
   const [viewCycle, setViewCycle] = useState(null);
   const [editCycle, setEditCycle] = useState(null);
   const [busyId, setBusyId] = useState(null);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [templateFilter, setTemplateFilter] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -965,6 +1007,45 @@ function AppraisalCycles() {
       cancelled = true;
     };
   }, []);
+
+  const filteredCycles = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return cycles.filter((c) => {
+      if (statusFilter && c.status !== statusFilter) return false;
+      if (
+        templateFilter &&
+        String(c.appraisalTemplateId) !== templateFilter
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      return [c.cycleName, c.cycleCode, c.appraisalTemplateName].some((v) =>
+        String(v || "").toLowerCase().includes(q),
+      );
+    });
+  }, [cycles, search, statusFilter, templateFilter]);
+
+  const hasFilters = Boolean(search.trim() || statusFilter || templateFilter);
+
+  const stats = useMemo(() => {
+    const active = cycles.filter((c) => c.status === "ACTIVE").length;
+    const draft = cycles.filter((c) => c.status === "DRAFT").length;
+    const totalAppraisals = cycles.reduce(
+      (sum, c) => sum + (Number(c.appraisalCount) || 0),
+      0,
+    );
+    const completedAppraisals = cycles.reduce(
+      (sum, c) => sum + (Number(c.completedCount) || 0),
+      0,
+    );
+    return {
+      total: cycles.length,
+      active,
+      draft,
+      totalAppraisals,
+      completedAppraisals,
+    };
+  }, [cycles]);
 
   const handleCreated = (result, launched) => {
     const cycle = launched ? result?.cycle : result;
@@ -1080,6 +1161,95 @@ function AppraisalCycles() {
         </div>
       ) : null}
 
+      <section className={styles.statsGrid} aria-label="Appraisal cycle stats">
+        <article className={styles.statCard}>
+          <span className={`${styles.statIcon} ${styles.statBlue}`}>
+            <CalendarClock size={18} />
+          </span>
+          <div>
+            <span className={styles.statLabel}>Total Cycles</span>
+            <strong>{loading ? "—" : stats.total}</strong>
+          </div>
+        </article>
+
+        <article className={styles.statCard}>
+          <span className={`${styles.statIcon} ${styles.statGreen}`}>
+            <Play size={18} />
+          </span>
+          <div>
+            <span className={styles.statLabel}>Active Cycles</span>
+            <strong>{loading ? "—" : stats.active}</strong>
+          </div>
+        </article>
+
+        <article className={styles.statCard}>
+          <span className={`${styles.statIcon} ${styles.statAmber}`}>
+            <Clock3 size={18} />
+          </span>
+          <div>
+            <span className={styles.statLabel}>Draft Cycles</span>
+            <strong>{loading ? "—" : stats.draft}</strong>
+          </div>
+        </article>
+
+        <article className={styles.statCard}>
+          <span className={`${styles.statIcon} ${styles.statPurple}`}>
+            <CheckCircle2 size={18} />
+          </span>
+          <div>
+            <span className={styles.statLabel}>Forms Completed</span>
+            <strong>
+              {loading
+                ? "—"
+                : `${stats.completedAppraisals} / ${stats.totalAppraisals}`}
+            </strong>
+          </div>
+        </article>
+      </section>
+
+      <section className={styles.toolbar} aria-label="Appraisal cycle filters">
+        <div className={styles.searchBox}>
+          <Search size={16} />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by cycle name, code, or template..."
+            aria-label="Search appraisal cycles"
+          />
+        </div>
+
+        <select
+          className={styles.filterSelect}
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          aria-label="Filter by status"
+        >
+          <option value="">All statuses</option>
+          {CYCLE_STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {formatCycleStatus(s)}
+            </option>
+          ))}
+        </select>
+
+        {appraisalTemplates.length > 0 ? (
+          <select
+            className={styles.filterSelect}
+            value={templateFilter}
+            onChange={(e) => setTemplateFilter(e.target.value)}
+            aria-label="Filter by appraisal template"
+          >
+            <option value="">All templates</option>
+            {appraisalTemplates.map((tpl) => (
+              <option key={tpl.id} value={tpl.id}>
+                {tpl.name}
+              </option>
+            ))}
+          </select>
+        ) : null}
+      </section>
+
       <section className={styles.panel}>
         <div className={styles.tableWrap}>
           <table className={styles.table}>
@@ -1101,15 +1271,16 @@ function AppraisalCycles() {
                     Loading appraisal cycles...
                   </td>
                 </tr>
-              ) : cycles.length === 0 ? (
+              ) : filteredCycles.length === 0 ? (
                 <tr>
                   <td colSpan={7} className={styles.emptyCell}>
-                    No appraisal cycles created yet. Click &ldquo;Create
-                    Cycle&rdquo; to launch your first review.
+                    {hasFilters
+                      ? "No appraisal cycles match your filters."
+                      : 'No appraisal cycles created yet. Click "Create Cycle" to launch your first review.'}
                   </td>
                 </tr>
               ) : (
-                cycles.map((c) => (
+                filteredCycles.map((c) => (
                   <tr key={c.id}>
                     <td>
                       <div className={styles.primaryText}>{c.cycleName}</div>

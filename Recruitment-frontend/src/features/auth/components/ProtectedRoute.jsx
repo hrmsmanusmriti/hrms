@@ -3,6 +3,7 @@ import { Navigate, Outlet } from "react-router-dom";
 import { useSelector } from "react-redux";
 
 const ROLE_DASHBOARD_PATHS = {
+  ADMIN: "/hr-admin/dashboard",
   HR_ADMIN: "/hr-admin/dashboard",
   DEPT_MANAGER: "/department-manager/dashboard",
   INTERVIEWER: "/interviewer/dashboard",

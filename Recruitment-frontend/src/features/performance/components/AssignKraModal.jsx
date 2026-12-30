@@ -2,7 +2,10 @@ import { useMemo, useState } from "react";
 import { CircleAlert, Info, Plus, UserCheck } from "lucide-react";
 
 import { formatRoleLabel } from "../utils/performanceLabels";
-import { getEligibleReviewersForTemplate } from "../utils/performancePermissions";
+import {
+  getEligibleEmployeesForTemplate,
+  getEligibleReviewersForTemplate,
+} from "../utils/performancePermissions";
 import {
   createKraAssignments,
   getApiErrorMessage,
@@ -49,6 +52,11 @@ function AssignKraModal({ templates, employees, onClose, onCreated }) {
     [balancedTemplates, templateId],
   );
 
+  const eligibleEmployees = useMemo(
+    () => getEligibleEmployeesForTemplate(employees, selectedTemplate),
+    [employees, selectedTemplate],
+  );
+
   const reviewerOptions = useMemo(
     () =>
       getEligibleReviewersForTemplate(
@@ -67,15 +75,15 @@ function AssignKraModal({ templates, employees, onClose, onCreated }) {
 
   const roles = useMemo(
     () =>
-      [...new Set(employees.map((e) => e.designationTitle))]
+      [...new Set(eligibleEmployees.map((e) => e.designationTitle))]
         .filter(Boolean)
         .sort((a, b) => a.localeCompare(b)),
-    [employees],
+    [eligibleEmployees],
   );
 
   const filteredEmployees = useMemo(() => {
     const q = employeeSearch.trim().toLowerCase();
-    return employees.filter((emp) => {
+    return eligibleEmployees.filter((emp) => {
       if (roleFilter !== "all" && emp.designationTitle !== roleFilter) {
         return false;
       }
@@ -89,7 +97,20 @@ function AssignKraModal({ templates, employees, onClose, onCreated }) {
         formatRoleLabel(emp.roleCode),
       ].some((v) => String(v || "").toLowerCase().includes(q));
     });
-  }, [employees, employeeSearch, roleFilter]);
+  }, [eligibleEmployees, employeeSearch, roleFilter]);
+
+  const handleTemplateChange = (nextId) => {
+    setTemplateId(nextId);
+    setRoleFilter("all");
+    const nextTemplate =
+      balancedTemplates.find((tpl) => String(tpl.id) === String(nextId)) || null;
+    const nextEligibleIds = new Set(
+      getEligibleEmployeesForTemplate(employees, nextTemplate).map((e) => e.id),
+    );
+    setSelectedEmployeeIds((prev) =>
+      prev.filter((id) => nextEligibleIds.has(id)),
+    );
+  };
 
   const toggleEmployee = (empId) => {
     setSelectedEmployeeIds((prev) =>
@@ -211,7 +232,7 @@ function AssignKraModal({ templates, employees, onClose, onCreated }) {
               <select
                 id="assign-template"
                 value={templateId}
-                onChange={(e) => setTemplateId(e.target.value)}
+                onChange={(e) => handleTemplateChange(e.target.value)}
               >
                 <option value="">Select template</option>
                 {balancedTemplates.map((tpl) => (
@@ -300,8 +321,9 @@ function AssignKraModal({ templates, employees, onClose, onCreated }) {
                   selected)
                 </h3>
                 <p className={styles.stepHint}>
-                  Filter by job role or name, then tick everyone who should
-                  receive this template.
+                  {selectedTemplate
+                    ? `Showing eligible team members for "${selectedTemplate.name}" (${selectedTemplate.role || selectedTemplate.department}).`
+                    : "Filter by job role or name, then tick everyone who should receive this template."}
                 </p>
               </div>
             </div>

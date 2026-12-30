@@ -25,6 +25,11 @@ export const updateJobOpeningStatus = async (id, body) => {
 // REQUISITION APIs
 // ===============================
 
+export const fetchRequisitionLookups = async () => {
+  const { data } = await http.get("/requisitions/lookups");
+  return data;
+};
+
 export const fetchRequisitions = async (filters = {}) => {
   const params = buildParams(filters);
   const { data } = await http.get("/requisitions", { params });

@@ -380,7 +380,7 @@ function RequisitionDashboard() {
 
       {showForm && !isHrAdmin && (
         <CreateRequisition
-          isHrAdmin={false}
+          isHrAdmin={isAdmin}
           defaultDepartmentId={user?.departmentId}
           onClose={() => setShowForm(false)}
           onCreated={(created) => {
